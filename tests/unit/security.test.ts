@@ -7,22 +7,35 @@ process.env.JWT_SECRET = "unit-test-secret-not-for-production";
 const security = import("../../src/lib/jwt");
 const middleware = import("../../src/proxy");
 const payload = { userId: "user", organizationId: "org", role: "DIVISION_STAFF", name: "Staff", username: "staff" };
+const passwordHash = "test-password-hash";
 
 test("JWT rejects signed tokens with missing or malformed identity fields", async () => {
-  const { verifyToken } = await security;
+  const { verifyToken, signToken } = await security;
   for (const field of Object.keys(payload)) {
     for (const value of [undefined, null, "", 42, {}]) {
-      const token = jwt.sign({ ...payload, [field]: value }, process.env.JWT_SECRET!);
+      const token = signToken({ ...payload, [field]: value }, passwordHash);
       assert.equal(verifyToken(token), null, `${field}=${JSON.stringify(value)}`);
     }
   }
-  assert.equal(verifyToken(jwt.sign({ ...payload, role: "ADMIN_IT" }, process.env.JWT_SECRET!)), null);
+  assert.equal(verifyToken(signToken({ ...payload, role: "ADMIN_IT" }, passwordHash)), null);
 });
 
 test("JWT only accepts the configured signing algorithm", async () => {
   const { verifyToken, signToken } = await security;
-  assert.equal(verifyToken(jwt.sign(payload, process.env.JWT_SECRET!, { algorithm: "HS384" })), null);
-  assert.equal(verifyToken(signToken(payload))?.userId, payload.userId);
+  const token = signToken(payload, passwordHash);
+  const claims = jwt.decode(token) as object;
+  assert.equal(verifyToken(jwt.sign(claims, process.env.JWT_SECRET!, { algorithm: "HS384" })), null);
+  assert.equal(verifyToken(token)?.userId, payload.userId);
+});
+
+test("session tokens expire and are invalidated by password changes", async () => {
+  const { verifyToken, signToken, matchesSessionCredential } = await security;
+  assert.equal(verifyToken(jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: "1h" })), null);
+  const token = verifyToken(signToken(payload, passwordHash));
+  assert.ok(token);
+  assert.equal(matchesSessionCredential(token, passwordHash), true);
+  assert.equal(matchesSessionCredential(token, "changed-password-hash"), false);
+  assert.equal(verifyToken(jwt.sign({ ...payload, credential: token.credential }, process.env.JWT_SECRET!)), null);
 });
 
 test("API mutations reject cross-origin browser requests including login and sibling subdomains", async () => {
@@ -51,7 +64,7 @@ test("proxy accepts a valid stale role token so API authorization uses the curre
   const { proxy } = await middleware;
   const { signToken } = await security;
   const response = await proxy(new NextRequest("https://inventory.example/api/activity-logs", {
-    headers: { cookie: `token=${signToken(payload)}` },
+    headers: { cookie: `token=${signToken(payload, passwordHash)}` },
   }));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-middleware-request-x-user-id"), null);
@@ -68,6 +81,6 @@ test("Unicode user names do not break authenticated requests", async () => {
   const { proxy } = await middleware;
   const { signToken } = await security;
   assert.equal((await proxy(new NextRequest("https://inventory.example/api/assets", {
-    headers: { cookie: `token=${signToken({ ...payload, name: "测试" })}` },
+    headers: { cookie: `token=${signToken({ ...payload, name: "测试" }, passwordHash)}` },
   }))).status, 200);
 });

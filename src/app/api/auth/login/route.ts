@@ -7,6 +7,7 @@ import { UNASSIGNED_MESSAGE, resolveScope } from "@/lib/scope";
 import { writeActivityLog } from "@/lib/logger";
 import { getAppMode } from "@/lib/app-mode";
 import { loginAccountKey, loginLimiter } from "@/lib/login-rate-limit";
+import { readBoundedBody } from "@/lib/request-body";
 
 export const dynamic = "force-dynamic";
 
@@ -60,14 +61,24 @@ async function findLoginUser(identifier: string, orgCode: string) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json().catch(() => ({}));
+    const data = await readBoundedBody(request, 16 * 1024);
+    if (!data) {
+      return errorResponse("Permintaan login terlalu besar", "Validasi gagal", 413);
+    }
+    let body;
+    try {
+      body = JSON.parse(data.toString("utf8"));
+    } catch {
+      return errorResponse("Format permintaan login tidak valid", "Validasi gagal", 400);
+    }
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return errorResponse("Format permintaan login tidak valid", "Validasi gagal", 400);
     }
     // `username` diterima sebagai alias `identifier` untuk klien lama.
-    const identifier = String(body.identifier ?? body.username ?? "").trim().toLowerCase();
+    const rawIdentifier = body.identifier ?? body.username;
+    const identifier = typeof rawIdentifier === "string" ? rawIdentifier.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    const orgCode = String(body.orgCode ?? "").trim().toLowerCase();
+    const orgCode = typeof body.orgCode === "string" ? body.orgCode.trim().toLowerCase() : "";
 
     if (!identifier || !password) {
       return errorResponse("Email/username dan password wajib diisi", "Validasi gagal", 400);
@@ -117,7 +128,7 @@ export async function POST(request: NextRequest) {
       username: user.username,
       role: user.role,
       name: user.name,
-    });
+    }, user.password);
 
     const response = successResponse(
       { id: user.id, username: user.username, name: user.name, role: user.role },

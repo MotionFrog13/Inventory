@@ -61,7 +61,7 @@ FROM deps AS build
 COPY . .
 # src/lib/jwt.ts menolak dimuat tanpa JWT_SECRET. Nilai ini hanya hidup selama
 # perintah build — tidak tersimpan di image; rahasia produksi dibuat entrypoint.
-RUN JWT_SECRET=build-only-placeholder npm run build && rm -rf .next/cache
+RUN JWT_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')" npm run build && rm -rf .next/cache
 
 # ── prod ────────────────────────────────────────────────────────────────────
 FROM base AS prod

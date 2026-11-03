@@ -44,11 +44,13 @@ export async function GET(
     }
 
     const filename = path.posix.basename(fileUrl);
+    const extension = path.posix.extname(filename);
+    const disposition = extension === ".pdf" ? "attachment" : "inline";
     return new Response(new Uint8Array(file), {
       headers: {
-        "Content-Type": UPLOAD_CONTENT_TYPES[path.posix.extname(filename)],
+        "Content-Type": UPLOAD_CONTENT_TYPES[extension],
         "Content-Length": String(file.byteLength),
-        "Content-Disposition": `inline; filename="${filename}"`,
+        "Content-Disposition": `${disposition}; filename="${filename}"`,
         // Dokumen bukti terikat hak akses — jangan disimpan cache bersama/proxy.
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",

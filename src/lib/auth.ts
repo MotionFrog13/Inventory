@@ -4,8 +4,8 @@ import type { NextRequest } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { tenantDb, type TenantDb } from "./tenant-db";
-import { signToken, verifyToken } from "./jwt";
-import type { JwtPayload } from "./jwt";
+import { matchesSessionCredential, signToken, verifyToken } from "./jwt";
+import type { JwtPayload, SessionToken } from "./jwt";
 import { UNASSIGNED_MESSAGE, resolveScope, type UserScope } from "./scope";
 import { errorResponse } from "./utils";
 
@@ -22,6 +22,7 @@ const SESSION_USER_SELECT = {
   name: true,
   email: true,
   role: true,
+  password: true,
   divisionId: true,
   division: { select: { id: true, name: true } },
   branches: {
@@ -55,13 +56,15 @@ export interface RequestContext {
  * Muat pengguna dari DATABASE. `organizationId` ikut disaring: token yang
  * membawa organisasi berbeda dari baris pengguna diperlakukan tidak valid.
  */
-async function loadSessionUser(userId: string, organizationId: string): Promise<SessionUser | null> {
+async function loadSessionUser(token: SessionToken): Promise<SessionUser | null> {
   const row = await prisma.user.findFirst({
-    where: { id: userId, organizationId },
+    where: { id: token.userId, organizationId: token.organizationId },
     select: SESSION_USER_SELECT,
   });
   if (!row) return null;
-  return { ...row, branches: row.branches.map((link) => link.branch) };
+  const { password, ...user } = row;
+  if (!matchesSessionCredential(token, password)) return null;
+  return { ...user, branches: user.branches.map((link) => link.branch) };
 }
 
 /** Ambil token JWT dari cookie HttpOnly (async di Next.js 16). */
@@ -85,7 +88,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const payload = verifyToken(token);
   if (!payload?.organizationId) return null;
   try {
-    return await loadSessionUser(payload.userId, payload.organizationId);
+    return await loadSessionUser(payload);
   } catch {
     return null;
   }
@@ -108,13 +111,7 @@ export async function getPageContext(): Promise<RequestContext | null> {
  * Verifikasi cookie lagi di route: header identitas bukan bukti autentikasi.
  * Tetap fail closed bila proxy tidak berjalan atau dilewati.
  */
-export function getAuthUser(request: NextRequest): {
-  userId: string;
-  organizationId: string;
-  role: string;
-  name: string;
-  username: string;
-} | null {
+export function getAuthUser(request: NextRequest): SessionToken | null {
   const token = request.cookies.get("token")?.value;
   return token ? verifyToken(token) : null;
 }
@@ -137,9 +134,9 @@ export async function requireUserScope(
     return { ok: false, response: errorResponse("Unauthorized", "Token tidak valid", 401) };
   }
 
-  const user = await loadSessionUser(authUser.userId, authUser.organizationId);
+  const user = await loadSessionUser(authUser);
   if (!user) {
-    return { ok: false, response: errorResponse("Unauthorized", "User tidak ditemukan di database", 401) };
+    return { ok: false, response: errorResponse("Unauthorized", "Sesi tidak berlaku", 401) };
   }
 
   const scope = resolveScope(user);

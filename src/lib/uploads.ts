@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
+import { readBoundedBody } from "./request-body";
 
 /**
  * Penyimpanan berkas unggahan (dokumen BAP) — sengaja DI LUAR `public/` agar
@@ -30,31 +31,13 @@ export function isPdfDocument(data: Buffer): boolean {
 
 /** Batasi keseluruhan multipart sebelum formData() mengalokasikan berkas. */
 export async function readBapForm(request: Request, maxBytes = 6 * 1024 * 1024): Promise<FormData> {
-  if (Number(request.headers.get("content-length")) > maxBytes) throw new Error("BAP_BODY_TOO_LARGE");
-  if (!request.body) throw new Error("BAP_INVALID_FORM");
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
+  const data = await readBoundedBody(request, maxBytes);
+  if (!data) throw new Error("BAP_BODY_TOO_LARGE");
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > maxBytes) {
-        await reader.cancel().catch(() => {});
-        throw new Error("BAP_BODY_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  try {
-    const body = new Uint8Array(Buffer.concat(chunks, size));
     return await new Request(request.url, {
       method: "POST",
       headers: { "Content-Type": request.headers.get("content-type") || "" },
-      body,
+      body: new Uint8Array(data),
     }).formData();
   } catch {
     throw new Error("BAP_INVALID_FORM");

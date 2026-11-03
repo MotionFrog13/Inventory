@@ -14,7 +14,7 @@ services:
     image: inventory:dev
     command: ["dev"]
     ports:
-      - "${DEV_PORT:-3000}:3000"
+      - "127.0.0.1:${DEV_PORT:-3000}:3000"
       # PostgreSQL untuk Prisma Studio, pgAdmin, atau test dari host — hanya di 127.0.0.1.
       - "127.0.0.1:${DEV_DB_PORT:-55432}:5432"
     environment:

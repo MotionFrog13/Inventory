@@ -1,5 +1,7 @@
 import jwt from "jsonwebtoken";
-import { BASE_URL, headersFor, jsonHeaders, loginAs, qaDb, runTest } from "../context";
+import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
+import { BASE_URL, headersFor, jsonHeaders, loginAs, qaDb, runTest, tokenCookie } from "../context";
 
 export async function run() {
   await runTest("SEC-01", "Cross-origin mutations including login are rejected", async () => {
@@ -88,10 +90,13 @@ export async function run() {
       await db.organization.create({ data: { id: orgId, name: "QA admin concurrency", slug: `qa-${Date.now().toString(36)}` } });
       await db.division.create({ data: { id: divisionId, organizationId: orgId, name: "IT" } });
       await db.branch.create({ data: { id: branchId, organizationId: orgId, name: "QA outlet", location: "QA" } });
-      await db.user.createMany({ data: userIds.map((id, i) => ({ id, organizationId: orgId, username: `admin-${i}`, name: "QA Admin", email: `${id}@qa.local`, password: "unused", role: "SUPER_ADMIN" as const })) });
+      const password = randomBytes(24).toString("hex");
+      const passwordHash = await bcrypt.hash(password, 12);
+      await db.user.createMany({ data: userIds.map((id, i) => ({ id, organizationId: orgId, username: `admin-${i}`, name: "QA Admin", email: `${id}@qa.local`, password: passwordHash, role: "SUPER_ADMIN" as const })) });
+      const cookies = await Promise.all(userIds.map(async (id) => tokenCookie(await loginAs("", `${id}@qa.local`, password))));
+      if (cookies.some((cookie) => !cookie)) return { passed: false, notes: "QA admin login failed" };
       const statuses = await Promise.all(userIds.map(async (id, i) => {
-        const token = jwt.sign({ userId: id, organizationId: orgId, username: `admin-${i}`, name: "QA Admin", role: "SUPER_ADMIN" }, process.env.JWT_SECRET!);
-        return (await fetch(`${BASE_URL}/api/users/${id}`, { method: "PUT", headers: { Cookie: `token=${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ role: "DIVISION_ADMIN", divisionId, branchIds: [branchId] }) })).status;
+        return (await fetch(`${BASE_URL}/api/users/${id}`, { method: "PUT", headers: { Cookie: cookies[i] ?? "", "Content-Type": "application/json" }, body: JSON.stringify({ role: "DIVISION_ADMIN", divisionId, branchIds: [branchId] }) })).status;
       }));
       const remaining = await db.user.count({ where: { organizationId: orgId, role: "SUPER_ADMIN" } });
       return { passed: remaining >= 1 && statuses.filter((s) => s === 200).length === 1, notes: `statuses=${statuses} superAdmins=${remaining}` };
