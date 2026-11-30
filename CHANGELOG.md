@@ -5,27 +5,27 @@ Seluruh perubahan dan catatan rilis untuk proyek **Inventory** didokumentasikan 
 ## [Unreleased]
 
 ## [2.3.0] - 2026-11-30
-> ℹ️ **Upgrade dari 2.2.0**: jalankan migrasi database `npx prisma migrate deploy` untuk menambahkan kolom opsional perkantoran (`assetCode`, `assignedTo`, `roomLocation`) pada tabel `Asset`. Tidak ada perubahan yang merusak data lama.
+> ℹ️ **Upgrading from 2.2.0**: run `npx prisma migrate deploy` to add the optional corporate office asset fields (`assetCode`, `assignedTo`, `roomLocation`) to the `Asset` table. Existing data is fully preserved.
 
-### 🏢 Fokus Baru: Inventaris Perkantoran Multi-Divisi
-- **Transformasi domain Restoran → Perkantoran**: seluruh antarmuka, pesan API, terjemahan Inggris/Indonesia (`src/lib/i18n/en.json`), dan dokumentasi kini berfokus pada manajemen aset perkantoran lintas divisi dan lokasi kantor (*Head Office* & *Branch Offices*), menggantikan terminologi outlet/F&B.
-- **Atribut aset perkantoran**:
-  - **Kode Aset / Asset Tag (`assetCode`)** — opsional, unik per organisasi (`@@unique([organizationId, assetCode])`).
-  - **Penanggung Jawab / Pemegang (`assignedTo`)** — karyawan, tim, atau unit pemegang aset.
-  - **Ruangan / Lantai (`roomLocation`)** — posisi detail di dalam gedung kantor.
-  - Ketiga kolom dapat diisi/diedit di formulir aset, tampil di tabel & detail aset/kantor, serta ikut dicari pada kolom pencarian (`/assets` dan `GET /api/assets`).
-- **Template Divisi Perkantoran 1-klik** (`POST /api/divisions/presets` + dialog di `/divisions`): Super Admin dapat menyiapkan hingga 7 divisi korporat standar (**IT**, **General Affairs**, **Facility & Engineering**, **HR & People**, **Finance & Accounting**, **Marketing & Creative**, **Operations & Legal**) beserta 32 kategori aset siap pakai secara idempoten.
-- **Visibilitas lintas divisi & kantor**:
-  - **Dashboard (`/`)**: *Ringkasan per Divisi* menampilkan jumlah divisi aktif, deskripsi divisi, jumlah kategori, item, serta stok aktif/rusak/perbaikan.
-  - **Detail Kantor (`/branches/[id]`)**: menampilkan **Distribusi Aset per Divisi di Kantor Ini** dengan tautan drill-down langsung ke daftar aset per divisi dan kantor, serta kolom **Pemegang & Ruangan**.
-- **Data demo perkantoran** (`prisma/seed.ts`): organisasi **PT Nusantara Kerja Mandiri** (`demo`) dengan 3 kantor (Jakarta Pusat, Bandung, Surabaya), 6 divisi, 29 kategori, 11 akun, dan 22 aset perkantoran.
+### 🏢 New Focus: Multi-Division Corporate Office Inventory
+- **Domain shift from Restaurant/F&B to Corporate Offices**: updated the UI, API messages, English/Indonesian localization (`src/lib/i18n/en.json`), and documentation to focus on multi-division, multi-office asset management (*Head Office* & *Branch Offices*), replacing outlet/F&B terminology throughout.
+- **Corporate office asset attributes**:
+  - **Asset Tag (`assetCode`)** — optional inventory code, unique per organization (`@@unique([organizationId, assetCode])`).
+  - **Assigned To / Holder (`assignedTo`)** — employee, team, or unit responsible for the asset.
+  - **Room / Floor (`roomLocation`)** — detailed physical location inside the office building.
+  - All three fields are supported in create/edit forms, displayed on asset and office pages, and searchable from `/assets` and `GET /api/assets`.
+- **1-Click Office Division Templates** (`POST /api/divisions/presets` + `/divisions` UI): Super Admins can idempotently provision up to 7 standard corporate divisions (**IT**, **General Affairs**, **Facility & Engineering**, **HR & People**, **Finance & Accounting**, **Marketing & Creative**, **Operations & Legal**) along with 32 ready-to-use asset categories without overwriting existing data.
+- **Cross-division & cross-office visibility**:
+  - **Dashboard (`/`)**: *Overview by Division* now displays active division count, descriptions, category counts, item counts, and active/broken/in-repair stock breakdowns.
+  - **Office Detail (`/branches/[id]`)**: added **Asset Distribution by Division in this Office** with drill-down links to filtered asset lists, plus a **Holder & Room** column.
+- **Corporate office demo seed** (`prisma/seed.ts`): **PT Nusantara Kerja Mandiri** (`demo`) with 3 offices (Jakarta Head Office, Bandung Branch, Surabaya Branch), 6 divisions, 29 categories, 11 user accounts, and 22 realistic corporate office assets.
 
-### 🌐 Lokalisasi, Docker Plug-and-Play & Penguatan Keamanan
-- Bahasa Inggris menjadi bahasa utama aplikasi dengan pemilih **English / Bahasa Indonesia** di login dan header (tersimpan dalam cookie), lengkap dengan README Inggris terpisah (`README.en.md`).
-- Instalasi utama `docker compose up -d --build --wait --wait-timeout 600` menjalankan aplikasi produksi beserta PostgreSQL, migrasi otomatis, dan akun admin acak; konfigurasi DB developer dipindahkan ke `docker/compose.db.yml`.
-- Font Geist disertakan lokal agar build tidak membutuhkan Google Fonts; build produksi memakai webpack untuk konsistensi Windows/Linux.
-- Penguatan sesi & keamanan: invalidasi token saat password berubah, batas ukuran body request, dan penguatan sanitasi upload/sesi.
-- CI GitHub memeriksa tipe, lint, build, unit (40 test), integrasi (13 test), HTTP QA (69 test termasuk `DIV-05` dan `OFF-01`), serta instalasi Docker bersih.
+### 🌐 Localization, Plug-and-Play Docker & Security Hardening
+- **English as the default UI language** with an **English / Bahasa Indonesia** language switcher on the sign-in page and header (persisted via cookie), plus a dedicated English README (`README.en.md`).
+- **Plug-and-play Docker Compose** (`docker compose up -d --build --wait --wait-timeout 600`) starts production Next.js + PostgreSQL, runs migrations automatically, and bootstraps the first Super Admin; developer-only DB compose moved to `docker/compose.db.yml`.
+- **Offline-friendly builds**: bundled Geist font locally (no Google Fonts required at build time) and standardized production builds on webpack for Windows/Linux consistency.
+- **Session & security hardening**: invalidate JWT sessions on password change, enforce request body size limits, and tighten upload/session validation.
+- **Automated verification & CI**: GitHub Actions validates typecheck, lint, production build, unit tests (40 passing), tenant integration tests (13 passing), HTTP QA suites (69 passing, including `DIV-05` and `OFF-01`), clean Docker install smoke tests, and automated GitHub Releases on `v*` tags.
 
 ## [2.2.0] - 2026-10-01
 > ℹ️ **Upgrade dari 2.1.0**: tidak ada migrasi database. Dokumen BAP lama di `public/uploads` tetap dapat dibuka (kini lewat cek akses); memindahkannya ke `uploads/` bersifat opsional. Tautan `/uploads/...` kini mewajibkan login.
