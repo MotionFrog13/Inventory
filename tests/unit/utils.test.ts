@@ -8,10 +8,13 @@ import {
   isValidEmail,
   isValidOrgSlug,
   isValidUsername,
+  normalizeAssetCode,
   normalizeEmail,
   normalizeName,
+  normalizeOptionalText,
   roleLabel,
 } from "../../src/lib/utils";
+import { OFFICE_DIVISION_PRESETS, findOfficePresets } from "../../src/lib/office-presets";
 
 test("VALID_ROLES berisi tiga tingkat peran", () => {
   assert.deepEqual([...VALID_ROLES], ["SUPER_ADMIN", "DIVISION_ADMIN", "DIVISION_STAFF"]);
@@ -19,8 +22,8 @@ test("VALID_ROLES berisi tiga tingkat peran", () => {
 
 test("roleLabel menggabungkan tingkat peran dan nama divisi", () => {
   assert.equal(roleLabel("SUPER_ADMIN", "IT"), "Super Admin");
-  assert.equal(roleLabel("DIVISION_ADMIN", "Kitchen"), "Admin Kitchen");
-  assert.equal(roleLabel("DIVISION_STAFF", "Engineering"), "Staf Engineering");
+  assert.equal(roleLabel("DIVISION_ADMIN", "General Affairs"), "Admin General Affairs");
+  assert.equal(roleLabel("DIVISION_STAFF", "Facility & Engineering"), "Staf Facility & Engineering");
   assert.equal(roleLabel("DIVISION_ADMIN", null), "Admin Divisi");
   assert.equal(roleLabel("DIVISION_STAFF"), "Staf Divisi");
 });
@@ -59,20 +62,40 @@ test("normalizeEmail dan isValidEmail", () => {
 });
 
 test("normalizeName merapikan spasi dan membatasi panjang", () => {
-  assert.equal(normalizeName("  Tablet   POS "), "Tablet POS");
+  assert.equal(normalizeName("  Peralatan   Ruang Rapat "), "Peralatan Ruang Rapat");
   assert.equal(normalizeName("   "), null);
   assert.equal(normalizeName("x".repeat(61)), null);
   assert.equal(normalizeName(42), null);
 });
 
-test("label cakupan divisi & outlet", () => {
-  const org = { name: "Demo Resto" };
+test("normalizeAssetCode dan normalizeOptionalText untuk atribut kantor", () => {
+  assert.equal(normalizeAssetCode("  INV-IT-001  "), "INV-IT-001");
+  assert.equal(normalizeAssetCode("   "), null);
+  assert.equal(normalizeAssetCode(null), null);
+  assert.equal(normalizeAssetCode("x".repeat(41)), false);
+  assert.equal(normalizeAssetCode(123), false);
+
+  assert.equal(normalizeOptionalText("  Lt. 14  —  Ruang IT "), "Lt. 14 — Ruang IT");
+  assert.equal(normalizeOptionalText(""), null);
+  assert.equal(normalizeOptionalText("a".repeat(121)), false);
+});
+
+test("OFFICE_DIVISION_PRESETS memuat divisi perkantoran standar", () => {
+  assert.ok(OFFICE_DIVISION_PRESETS.length >= 6);
+  const picked = findOfficePresets(["it", "ga", "unknown"]);
+  assert.deepEqual(picked.map((p) => p.key), ["it", "ga"]);
+});
+
+test("label cakupan divisi & kantor", () => {
+  const org = { name: "PT Nusantara Kerja Mandiri" };
   assert.equal(divisionScopeLabel({ division: null }), "Semua Divisi");
-  assert.equal(divisionScopeLabel({ division: { name: "Kitchen" } }), "Kitchen");
-  assert.equal(branchScopeLabel({ role: "SUPER_ADMIN", branches: [], organization: org }), "seluruh cabang Demo Resto");
-  assert.equal(branchScopeLabel({ role: "DIVISION_ADMIN", branches: [{ name: "Bogor" }], organization: org }), "outlet Bogor");
+  assert.equal(divisionScopeLabel({ division: { name: "General Affairs" } }), "General Affairs");
+  assert.equal(branchScopeLabel({ role: "SUPER_ADMIN", branches: [], organization: org }), "seluruh kantor PT Nusantara Kerja Mandiri");
+  assert.equal(branchScopeLabel({ role: "DIVISION_ADMIN", branches: [{ name: "Kantor Pusat Jakarta" }], organization: org }), "Kantor Pusat Jakarta");
+  assert.equal(branchScopeLabel({ role: "DIVISION_ADMIN", branches: [{ name: "Bandung" }], organization: org }), "kantor Bandung");
+  assert.equal(branchScopeLabel({ role: "DIVISION_ADMIN", branches: [{ name: "Bandung" }], organization: org }, "en"), "Bandung office");
   assert.equal(
-    branchScopeLabel({ role: "DIVISION_STAFF", branches: [{ name: "Bogor" }, { name: "Jakarta" }], organization: org }),
-    "2 outlet (Bogor, Jakarta)"
+    branchScopeLabel({ role: "DIVISION_STAFF", branches: [{ name: "Kantor Pusat Jakarta" }, { name: "Kantor Cabang Bandung" }], organization: org }),
+    "2 kantor (Kantor Pusat Jakarta, Kantor Cabang Bandung)"
   );
 });

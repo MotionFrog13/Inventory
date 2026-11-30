@@ -2,7 +2,7 @@
   "name": "inventory",
   "version": "2.2.0",
   "private": true,
-  "description": "Open-source, multi-tenant asset & inventory management for multi-division, multi-outlet businesses.",
+  "description": "Open-source, multi-tenant corporate asset & inventory management for multi-division, multi-office organizations.",
   "license": "AGPL-3.0-or-later",
   "repository": {
     "type": "git",
@@ -29,11 +29,11 @@
     "@types/sharp": "^0.31.1",
     "bcryptjs": "^3.0.3",
     "jsonwebtoken": "^9.0.3",
-    "next": "^16.4.3",
-    "pg": "^8.22.0",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "sharp": "^0.35.5"
+    "next": "^16.4.6",
+    "pg": "^8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -44,10 +44,15 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.3",
+    "eslint-config-next": "^16.4.6",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
     "ts-node": "^10.9.2",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "^3.22.5"
+    }
   }
 }

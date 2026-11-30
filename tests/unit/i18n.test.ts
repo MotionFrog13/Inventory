@@ -15,7 +15,7 @@ test("English is the default; only the explicit Indonesian preference opts out",
 });
 
 test("translations retain interpolation values and translate dynamic API errors", () => {
-  const name = "Aset <Kitchen> $& {99}";
+  const name = "Aset <General Affairs> $& {99}";
   assert.equal(translate('Hapus divisi "{0}"?', "en", [name]), `Delete division "${name}"?`);
   assert.equal(translate('Hapus divisi "{0}"?', "id", [name]), `Hapus divisi "${name}"?`);
   assert.equal(translate("Jumlah rusak (12 pcs) melebihi stok yang tersedia (8 pcs)", "en"), "The damaged quantity (12 pcs) exceeds available stock (8 pcs)");
@@ -37,7 +37,7 @@ test("localized formatting preserves names and Jakarta calendar dates", () => {
   const user = { role: "SUPER_ADMIN", division: null, branches: [], organization: { name: "Aktif" } };
   assert.equal(divisionScopeLabel(user, "en"), "All divisions");
   assert.equal(divisionScopeLabel({ division: { name: "Aktif" } }, "en"), "Aktif");
-  assert.equal(branchScopeLabel(user, "en"), "all outlets of Aktif");
+  assert.equal(branchScopeLabel(user, "en"), "all offices of Aktif");
   assert.equal(roleLabel("DIVISION_STAFF", "Aktif", "en"), "Aktif Staff");
   assert.equal(roleLabel("DIVISION_STAFF", "Aktif", "id"), "Staf Aktif");
   assert.equal(roleLabel("DIVISION_ADMIN", null, "en"), "Division Admin");

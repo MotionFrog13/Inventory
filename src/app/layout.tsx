@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return {
     title: t("Inventory - Sistem Inventaris Aset"),
-    description: t("Sistem manajemen inventaris aset multi-divisi dan multi-outlet"),
+    description: t("Sistem manajemen inventaris aset perkantoran multi-divisi dan multi-kantor"),
   };
 }
 

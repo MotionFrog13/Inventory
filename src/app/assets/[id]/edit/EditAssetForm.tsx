@@ -33,11 +33,14 @@ interface Category {
 
 interface AssetData {
   id: string;
+  assetCode?: string | null;
   name: string;
   categoryId: string;
   serialNumber: string | null;
   brand: string | null;
   model: string | null;
+  assignedTo?: string | null;
+  roomLocation?: string | null;
   specs: string | null;
   purchaseDate: Date | string | null;
   warrantyDate: Date | string | null;
@@ -79,11 +82,14 @@ export default function EditAssetForm({ asset, branches, categories, divisionNam
   };
 
   const [form, setForm] = useState({
+    assetCode: asset.assetCode || "",
     name: asset.name || "",
     categoryId: asset.categoryId || "",
     serialNumber: asset.serialNumber || "",
     brand: asset.brand || "",
     model: asset.model || "",
+    assignedTo: asset.assignedTo || "",
+    roomLocation: asset.roomLocation || "",
     specs: asset.specs || "",
     purchaseDate: formatDateString(asset.purchaseDate),
     warrantyDate: formatDateString(asset.warrantyDate),
@@ -112,9 +118,12 @@ export default function EditAssetForm({ asset, branches, categories, divisionNam
       const payload = {
         ...rest,
         ...(isSingleUnit ? { status: formStatus } : {}),
+        assetCode: form.assetCode || null,
         serialNumber: form.serialNumber || null,
         brand: form.brand || null,
         model: form.model || null,
+        assignedTo: form.assignedTo || null,
+        roomLocation: form.roomLocation || null,
         specs: form.specs || null,
         purchaseDate: form.purchaseDate || null,
         warrantyDate: form.warrantyDate || null,
@@ -217,13 +226,23 @@ export default function EditAssetForm({ asset, branches, categories, divisionNam
         <div className="ui-panel bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-5">
           <h2 className="text-base font-bold text-slate-800 border-b border-slate-100 pb-3">{t("Informasi Dasar")}</h2>
 
-          <div>
-            <label htmlFor="assets-id-edit-EditAssetForm-field-1" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Nama Perangkat")}{" "}<span className="text-red-500">*</span>
-            </label>
-            <input id="assets-id-edit-EditAssetForm-field-1"
-              type="text" name="name" value={form.name} onChange={handleChange} required
-              className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="sm:col-span-2">
+              <label htmlFor="assets-id-edit-EditAssetForm-field-1" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Nama Perangkat")}{" "}<span className="text-red-500">*</span>
+              </label>
+              <input id="assets-id-edit-EditAssetForm-field-1"
+                type="text" name="name" value={form.name} onChange={handleChange} required
+                className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label htmlFor="assets-id-edit-EditAssetForm-field-code" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Kode Aset (Asset Tag)")}</label>
+              <input id="assets-id-edit-EditAssetForm-field-code"
+                type="text" name="assetCode" value={form.assetCode} onChange={handleChange} maxLength={40}
+                placeholder={t("Contoh: INV-IT-001")}
+                className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:font-sans placeholder:text-slate-400"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -277,12 +296,24 @@ export default function EditAssetForm({ asset, branches, categories, divisionNam
               <p className="text-xs text-slate-400 mt-1">{t("Penambahan stok masuk ke kondisi Aktif. Pengurangan hanya diambil dari stok Aktif (")}{stock.activeQty}{" "}{t("pcs) — stok rusak/perbaikan/pensiun harus dihapus melalui BAP.")}</p>
             </div>
             <div>
-              <label htmlFor="assets-id-edit-EditAssetForm-field-7" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Lokasi (Cabang)")}{" "}<span className="text-red-500">*</span></label>
+              <label htmlFor="assets-id-edit-EditAssetForm-field-7" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Lokasi Kantor")}{" "}<span className="text-red-500">*</span></label>
               <select id="assets-id-edit-EditAssetForm-field-7" name="branchId" value={form.branchId} disabled
                 className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-400 bg-slate-50 cursor-not-allowed">
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
-              <p className="text-xs text-slate-400 mt-1">{t("Lokasi cabang hanya dapat diubah melalui proses Transfer Aset.")}</p>
+              <p className="text-xs text-slate-400 mt-1">{t("Lokasi kantor hanya dapat diubah melalui proses Transfer Aset.")}</p>
+            </div>
+            <div>
+              <label htmlFor="assets-id-edit-EditAssetForm-field-pic" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Penanggung Jawab / Pemegang")}</label>
+              <input id="assets-id-edit-EditAssetForm-field-pic" type="text" name="assignedTo" value={form.assignedTo} onChange={handleChange} maxLength={120}
+                placeholder={t("Contoh: Dina Kartika (Product) / Tim GA")}
+                className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-400" />
+            </div>
+            <div>
+              <label htmlFor="assets-id-edit-EditAssetForm-field-room" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Ruangan / Lantai")}</label>
+              <input id="assets-id-edit-EditAssetForm-field-room" type="text" name="roomLocation" value={form.roomLocation} onChange={handleChange} maxLength={120}
+                placeholder={t("Contoh: Lt. 14 — Ruang Rapat Nusantara")}
+                className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-400" />
             </div>
           </div>
           <div>

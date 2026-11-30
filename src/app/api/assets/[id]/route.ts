@@ -5,6 +5,8 @@ import {
   isAdminRole,
   isSuperAdmin,
   EDITABLE_ASSET_STATUSES,
+  normalizeAssetCode,
+  normalizeOptionalText,
 } from "@/lib/utils";
 import { assetAccessDenied } from "@/lib/scope";
 import { requireUserScope } from "@/lib/auth";
@@ -113,6 +115,7 @@ export async function PUT(
         status: true,
         divisionId: true,
         categoryId: true,
+        assetCode: true,
         serialNumber: true,
         branchId: true,
         ...STOCK_SELECT,
@@ -180,6 +183,33 @@ export async function PUT(
       });
       if (!category) {
         return errorResponse("Kategori tidak ditemukan di divisi aset ini", "Validasi gagal", 400);
+      }
+    }
+
+    const assetCode = body.assetCode !== undefined ? normalizeAssetCode(body.assetCode) : undefined;
+    if (assetCode === false) {
+      return errorResponse("Kode aset maksimal 40 karakter", "Validasi gagal", 400);
+    }
+    const assignedTo = body.assignedTo !== undefined ? normalizeOptionalText(body.assignedTo, 120) : undefined;
+    if (assignedTo === false) {
+      return errorResponse("Nama penanggung jawab maksimal 120 karakter", "Validasi gagal", 400);
+    }
+    const roomLocation = body.roomLocation !== undefined ? normalizeOptionalText(body.roomLocation, 120) : undefined;
+    if (roomLocation === false) {
+      return errorResponse("Lokasi ruangan/lantai maksimal 120 karakter", "Validasi gagal", 400);
+    }
+
+    if (assetCode && assetCode !== existingAsset.assetCode) {
+      const existingCode = await db.asset.findFirst({
+        where: { assetCode, NOT: { id } },
+        select: { id: true },
+      });
+      if (existingCode) {
+        return errorResponse(
+          `Kode aset "${assetCode}" sudah digunakan di organisasi ini`,
+          "Validasi gagal",
+          400
+        );
       }
     }
 
@@ -306,9 +336,12 @@ export async function PUT(
       data: {
         ...(name !== undefined && { name }),
         ...(categoryId !== undefined && { categoryId }),
+        ...(assetCode !== undefined && { assetCode }),
         ...(serialNumber !== undefined && { serialNumber: serialNumber || null }),
         ...(brand !== undefined && { brand: brand || null }),
         ...(model !== undefined && { model: model || null }),
+        ...(assignedTo !== undefined && { assignedTo }),
+        ...(roomLocation !== undefined && { roomLocation }),
         ...(specs !== undefined && { specs: specs || null }),
         ...(purchaseDate !== undefined && {
           purchaseDate: purchaseDate ? new Date(purchaseDate) : null,
@@ -343,7 +376,7 @@ export async function PUT(
     return successResponse(asset, "Aset berhasil diperbarui");
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return errorResponse("Serial number sudah terdaftar untuk kategori ini", "Validasi gagal", 400);
+      return errorResponse("Kode aset atau serial number sudah terdaftar", "Validasi gagal", 400);
     }
     if (isRecordNotFound(error)) {
       return errorResponse("Stok atau lokasi aset berubah. Muat ulang sebelum mencoba lagi.", "Konflik perubahan", 409);

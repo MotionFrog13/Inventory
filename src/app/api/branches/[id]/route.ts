@@ -46,6 +46,7 @@ export async function GET(
           orderBy: { createdAt: "desc" },
           select: {
             id: true,
+            assetCode: true,
             name: true,
             status: true,
             divisionId: true,
@@ -55,6 +56,8 @@ export async function GET(
             quantity: true,
             brand: true,
             serialNumber: true,
+            assignedTo: true,
+            roomLocation: true,
             warrantyDate: true,
           },
         },
@@ -65,20 +68,17 @@ export async function GET(
     });
 
     if (!branch) {
-      return errorResponse("Cabang tidak ditemukan", "Gagal", 404);
+      return errorResponse("Kantor tidak ditemukan", "Gagal", 404);
     }
 
-    return successResponse(branch, "Detail cabang berhasil diambil");
+    return successResponse(branch, "Detail kantor berhasil diambil");
   } catch (error) {
     console.error("Get branch detail error:", error);
-    return errorResponse("Terjadi kesalahan server", "Gagal mengambil detail cabang", 500);
+    return errorResponse("Terjadi kesalahan server", "Gagal mengambil detail kantor", 500);
   }
 }
 
-// PUT /api/branches/[id] — Edit detail cabang (Super Admin only)
-// Disamakan dengan POST /api/branches dan DELETE /api/branches/[id]:
-// cabang adalah data lintas-divisi, sehingga admin divisi tidak boleh
-// mengubah nama/lokasi cabang yang juga dipakai divisi lain.
+// PUT /api/branches/[id] — Edit detail kantor (Super Admin only)
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -91,7 +91,7 @@ export async function PUT(
     if (!isSuperAdmin(user.role)) {
       return errorResponse(
         "Akses ditolak",
-        "Hanya Super Admin yang dapat mengedit cabang",
+        "Hanya Super Admin yang dapat mengedit kantor",
         403
       );
     }
@@ -116,7 +116,7 @@ export async function PUT(
 
     const existing = await db.branch.findUnique({ where: { id }, select: { id: true } });
     if (!existing) {
-      return errorResponse("Cabang tidak ditemukan", "Gagal", 404);
+      return errorResponse("Kantor tidak ditemukan", "Gagal", 404);
     }
 
     const branch = await db.branch.update({
@@ -127,22 +127,22 @@ export async function PUT(
     await writeActivityLog(
       ctx,
       "UPDATE_BRANCH",
-      `Mengubah detail cabang "${branch.name}" (ID: ${branch.id}, Lokasi Baru: ${branch.location})`,
+      `Mengubah detail kantor "${branch.name}" (ID: ${branch.id}, Lokasi Baru: ${branch.location})`,
       request
     );
 
-    return successResponse(branch, "Cabang berhasil diperbarui");
+    return successResponse(branch, "Kantor berhasil diperbarui");
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return errorResponse("Nama cabang sudah dipakai", "Validasi gagal", 409);
+      return errorResponse("Nama kantor sudah dipakai", "Validasi gagal", 409);
     }
     console.error("Update branch error:", error);
-    return errorResponse("Terjadi kesalahan server", "Gagal memperbarui cabang", 500);
+    return errorResponse("Terjadi kesalahan server", "Gagal memperbarui kantor", 500);
   }
 }
 
-// DELETE /api/branches/[id] — Hapus cabang (Super Admin only), hanya bila tidak
-// ada aset maupun pengguna yang ditugaskan ke cabang tersebut.
+// DELETE /api/branches/[id] — Hapus kantor (Super Admin only), hanya bila tidak
+// ada aset maupun pengguna yang ditugaskan ke kantor tersebut.
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -155,7 +155,7 @@ export async function DELETE(
     if (!isSuperAdmin(user.role)) {
       return errorResponse(
         "Akses ditolak",
-        "Hanya Super Admin yang dapat menghapus cabang",
+        "Hanya Super Admin yang dapat menghapus kantor",
         403
       );
     }
@@ -166,15 +166,15 @@ export async function DELETE(
       where: { id },
       select: { name: true, _count: { select: { assets: true, userBranches: true } } },
     });
-    if (!branch) return errorResponse("Cabang tidak ditemukan", "Gagal", 404);
+    if (!branch) return errorResponse("Kantor tidak ditemukan", "Gagal", 404);
 
     // Pengguna yang ditugaskan ikut menghalangi: menghapus penugasannya diam-diam
-    // bisa membuat akun kehilangan satu-satunya outlet dan terkunci total.
+    // bisa membuat akun kehilangan satu-satunya kantor dan terkunci total.
     const { assets, userBranches } = branch._count;
     if (assets > 0 || userBranches > 0) {
       return errorResponse(
-        `Cabang masih memiliki ${assets} aset dan ${userBranches} pengguna yang ditugaskan. Pindahkan terlebih dahulu.`,
-        "Gagal menghapus cabang",
+        `Kantor masih memiliki ${assets} aset dan ${userBranches} pengguna yang ditugaskan. Pindahkan terlebih dahulu.`,
+        "Gagal menghapus kantor",
         409
       );
     }
@@ -186,13 +186,13 @@ export async function DELETE(
     await writeActivityLog(
       ctx,
       "DELETE_BRANCH",
-      `Menghapus cabang "${branch.name}" (ID: ${id})`,
+      `Menghapus kantor "${branch.name}" (ID: ${id})`,
       request
     );
 
-    return successResponse(null, "Cabang berhasil dihapus");
+    return successResponse(null, "Kantor berhasil dihapus");
   } catch (error) {
     console.error("Delete branch error:", error);
-    return errorResponse("Terjadi kesalahan server", "Gagal menghapus cabang", 500);
+    return errorResponse("Terjadi kesalahan server", "Gagal menghapus kantor", 500);
   }
 }

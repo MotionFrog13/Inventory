@@ -269,6 +269,30 @@ export function normalizeName(value: unknown, maxLength = 60): string | null {
 }
 
 /**
+ * Kode inventaris / Asset Tag kantor: spasi dirapikan, opsional (kosong → null),
+ * maksimal 40 karakter. `false` jika melebihi batas atau bukan string.
+ */
+export function normalizeAssetCode(value: unknown, maxLength = 40): string | null | false {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") return false;
+  const code = value.trim().replace(/\s+/g, " ");
+  if (code.length === 0) return null;
+  return code.length > maxLength ? false : code;
+}
+
+/**
+ * Teks opsional singkat (pemegang aset, lokasi ruangan/lantai): dirapikan,
+ * kosong → null, maksimal `maxLength` karakter.
+ */
+export function normalizeOptionalText(value: unknown, maxLength = 120): string | null | false {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") return false;
+  const text = value.trim().replace(/\s+/g, " ");
+  if (text.length === 0) return null;
+  return text.length > maxLength ? false : text;
+}
+
+/**
  * Bentuk data sesi yang dikirim `/api/auth/me` ke komponen klien (Sidebar,
  * Header, form). Didefinisikan di sini karena src/lib/auth.ts tidak boleh
  * diimpor dari komponen klien.
@@ -286,21 +310,25 @@ export interface SessionUserView {
   access: "ok" | "unassigned";
 }
 
-/** "Kitchen", atau "Semua Divisi" untuk SUPER_ADMIN. */
+/** "General Affairs", atau "Semua Divisi" untuk SUPER_ADMIN. */
 export function divisionScopeLabel(user: { division: { name: string } | null }, locale: Locale = "id"): string {
   return user.division?.name ?? translate("Semua Divisi", locale);
 }
 
 /**
- * Cakupan wilayah untuk subtitle halaman — angka pada kartu tidak boleh salah
- * dibaca sebagai angka seluruh organisasi ketika pengguna terikat outlet.
+ * Cakupan wilayah kantor untuk subtitle halaman — angka pada kartu tidak boleh
+ * salah dibaca sebagai angka seluruh organisasi ketika pengguna terikat kantor.
  */
 export function branchScopeLabel(user: {
   role: string;
   branches: { name: string }[];
   organization: { name: string };
 }, locale: Locale = "id"): string {
-  if (isSuperAdmin(user.role)) return translate("seluruh cabang {0}", locale, [user.organization.name]);
-  if (user.branches.length === 1) return `outlet ${user.branches[0].name}`;
-  return translate("{0} outlet ({1})", locale, [user.branches.length, user.branches.map((b) => b.name).join(", ")]);
+  if (isSuperAdmin(user.role)) return translate("seluruh kantor {0}", locale, [user.organization.name]);
+  if (user.branches.length === 1) {
+    const branchName = user.branches[0].name;
+    if (/^(kantor|office)\b/i.test(branchName)) return branchName;
+    return translate("kantor {0}", locale, [branchName]);
+  }
+  return translate("{0} kantor ({1})", locale, [user.branches.length, user.branches.map((b) => b.name).join(", ")]);
 }

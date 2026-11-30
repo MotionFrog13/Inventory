@@ -4,11 +4,11 @@
 
 # Inventory
 
-**Open-source asset & inventory management for organizations with many divisions and outlets.**
+**Open-source corporate asset & inventory management for multi-division, multi-office organizations.**
 
 [English README](README.en.md) · [Bahasa Indonesia](#ringkasan-bahasa-indonesia)
 
-Track every item by condition, move stock between outlets with approvals, write off assets with a documented report, and handle damage tickets — all scoped per organization, division, and outlet.
+Track every office asset by condition, asset tag, assignee, and room/floor, move stock between offices with approvals, write off assets with a documented report, and handle damage tickets — all scoped per organization, division, and office.
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-4f46e5.svg)](LICENSE)
 [![CI](https://github.com/MotionFrog13/Inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/MotionFrog13/Inventory/actions/workflows/ci.yml)
@@ -29,10 +29,11 @@ Track every item by condition, move stock between outlets with approvals, write 
 ## Features
 
 - **Multi-tenant by design** — every row belongs to an organization. Isolation is enforced twice: a tenant-bound Prisma client injects the organization into every query, and composite foreign keys `(organizationId, …)` make the database itself reject cross-tenant references. Another organization's data simply answers `404`.
-- **Dynamic divisions & categories** — create divisions such as IT, Kitchen, Engineering, or Housekeeping, each with its own asset categories. No hard-coded asset types.
-- **Three role tiers** — Super Admin, Division Admin, and Division Staff. Labels follow the division ("Kitchen Admin", "IT Staff" in English). Division admins and staff can be assigned to **several outlets** and must have both a division and at least one outlet before they can access inventory.
-- **Stock by condition** — one item can hold many pieces split into *active*, *broken*, *in repair*, *retired*, and *reserved* buckets. The item status is derived from the buckets, so 92 working + 8 broken chopsticks still show as active.
-- **Outlet transfers** — request a move to another outlet; an admin of the **origin** outlet or a Super Admin can approve, and the move is applied in a single database transaction.
+- **Dynamic divisions & categories (+ office templates)** — create corporate divisions such as IT, General Affairs, Facility & Engineering, HR & People, Finance & Accounting, Marketing & Creative, or Operations & Legal — manually or via 1-click office division templates — each with its own asset categories.
+- **Office asset tracking** — record optional **Asset Tag (`assetCode`)** (unique per organization), **Assigned To (`assignedTo`)**, and **Room / Floor (`roomLocation`)** for every item, searchable across the entire inventory.
+- **Three role tiers** — Super Admin, Division Admin, and Division Staff. Labels follow the division ("General Affairs Admin", "IT Staff" in English). Division admins and staff can be assigned to **several offices** and must have both a division and at least one office before they can access inventory.
+- **Stock by condition** — one item can hold many pieces split into *active*, *broken*, *in repair*, *retired*, and *reserved* buckets. The item status is derived from the buckets, so 92 active + 8 damaged employee ID cards still show as active.
+- **Inter-office transfers** — request a move to another office; an admin of the **origin** office or a Super Admin can approve, and the move is applied in a single database transaction.
 - **Write-offs with evidence (BAP)** — submit a disposal report with a PDF or photo (images are compressed server-side to WebP). Documents are stored outside the web root and only open for users who can see the asset. Only the submitted pieces are reserved, the rest stays usable; approval removes them for good, rejection returns them to their original bucket.
 - **Incident tickets** — report broken pieces, let staff propose a fix, and let admins approve or resolve directly. The chosen outcome decides where the pieces go (active, repair, retired).
 - **Reports & alerts** — per-division and per-category distribution, monthly incident trends, warranty expiry, and SLA-overdue tickets on the dashboard.
@@ -132,13 +133,14 @@ npm run dev
 
 Open http://localhost:3000 and sign in with a demo account:
 
-| Username | Password | Role | Division | Outlets |
+| Username | Password | Role | Division | Offices |
 |---|---|---|---|---|
 | `superadmin` (or `superadmin@demo.local`) | `admin123` | Super Admin | all | all |
-| `admin_it` | `admin123` | Division Admin | IT | Bogor |
-| `staff_it` | `staff123` | Division Staff | IT | Bogor |
-| `admin_kitchen` | `admin123` | Division Admin | Kitchen | Bogor |
-| `teknisi_engineering` | `staff123` | Division Staff | Engineering | Bogor + Jakarta Selatan |
+| `admin_it` | `admin123` | Division Admin | IT | Kantor Pusat Jakarta |
+| `staff_it` | `staff123` | Division Staff | IT | Kantor Pusat Jakarta |
+| `admin_ga` | `admin123` | Division Admin | General Affairs | Kantor Pusat Jakarta |
+| `teknisi_facility` | `staff123` | Division Staff | Facility & Engineering | Kantor Pusat Jakarta + Kantor Cabang Bandung |
+| `admin_hr` / `admin_finance` / `admin_marketing` | `admin123` | Division Admin | HR / Finance / Marketing | Jakarta (+ Bandung for Marketing) |
 
 In `saas` mode, enter the organization code **`demo`** together with a username (or just use an email address). The full list of demo accounts, plus step-by-step scenarios, is in [get-started.md](get-started.md) (Bahasa Indonesia).
 
@@ -312,7 +314,7 @@ Contributions are welcome — please read [CONTRIBUTING.md](CONTRIBUTING.md) fir
 
 ## About
 
-Inventory grew out of the day-to-day needs of a multi-outlet food & beverage business: laptops and CCTV live next to chillers and stoves, every outlet has its own team, and nothing should move or disappear without someone signing off. The project is now a general-purpose, open-source system for any organization that manages physical assets across divisions and locations — restaurants, retail chains, hotels, schools, or offices.
+Inventory is an open-source corporate asset and inventory system designed for multi-division, multi-office organizations: IT hardware, General Affairs furniture and meeting rooms, HR attendance systems, Finance safes, Marketing studio gear, and building Facility equipment all live in one structured workspace where every division owns its assets and nothing moves or gets written off without approval.
 
 Maintained by [@MotionFrog13](https://github.com/MotionFrog13) and contributors.
 
@@ -324,13 +326,14 @@ Inventory is free software, licensed under the [GNU Affero General Public Licens
 
 ## Ringkasan Bahasa Indonesia
 
-**Inventory** adalah aplikasi open source untuk mengelola aset dan inventaris di organisasi yang memiliki banyak divisi dan outlet. Bahasa Inggris menjadi bahasa utama; Bahasa Indonesia tetap tersedia lewat pemilih bahasa di halaman login dan header aplikasi.
+**Inventory** adalah aplikasi open source untuk mengelola aset dan inventaris perkantoran pada organisasi dengan banyak divisi dan lokasi kantor. Bahasa Inggris menjadi bahasa utama; Bahasa Indonesia tetap tersedia lewat pemilih bahasa di halaman login dan header aplikasi.
 
 **Fitur utama:**
 - **Multi-tenant**: satu instalasi untuk satu organisasi (`self-hosted`) atau banyak organisasi (`saas`, masih eksperimental). Data antar-organisasi terisolasi ketat.
-- **Divisi & kategori dinamis** (IT, Kitchen, Engineering, dll.) dengan tiga tingkat peran: Super Admin, Admin Divisi, dan Staf Divisi. Satu pengguna bisa memegang beberapa outlet.
+- **Divisi & kategori perkantoran dinamis + template siap pakai** (IT, General Affairs, Facility & Engineering, HR & People, Finance & Accounting, Marketing & Creative, Operations & Legal) dengan tiga tingkat peran: Super Admin, Admin Divisi, dan Staf Divisi. Satu pengguna bisa memegang beberapa kantor.
+- **Identitas aset perkantoran**: dukung **Kode Aset (Asset Tag)** unik per organisasi, **Penanggung Jawab / Pemegang**, serta **Ruangan / Lantai** di dalam gedung kantor.
 - **Stok per kondisi** (aktif, rusak, perbaikan, pensiun, dipesan BAP). Status aset diturunkan otomatis dari komposisi stok.
-- **Mutasi antar outlet** yang hanya bisa disetujui admin outlet asal.
+- **Mutasi antar kantor** yang hanya bisa disetujui admin kantor asal.
 - **BAP (Berita Acara Penghapusan)** dengan unggahan PDF/foto, reservasi parsial, dan persetujuan admin.
 - **Tiket insiden** per jumlah pcs, laporan per divisi/kategori, peringatan garansi & SLA, serta log aktivitas.
 - **Dokumen BAP terlindungi**: disimpan di luar folder publik dan hanya dapat dibuka pengguna yang berhak atas asetnya.

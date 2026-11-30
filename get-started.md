@@ -89,7 +89,7 @@ npx prisma migrate deploy
 ```bash
 npx prisma db seed
 ```
-Seeder mengosongkan seluruh tabel lalu membuat organisasi **Demo Resto** (kode `demo`): 3 outlet (Bogor (Pusat), Jakarta Selatan, Bandung), 3 divisi (IT, Kitchen, Engineering) beserta kategorinya, 8 pengguna, dan aset contoh. Bila `APP_MODE="saas"`, seeder juga membuat organisasi **Org Uji B** (kode `uji-b`) untuk menguji isolasi.
+Seeder mengosongkan seluruh tabel lalu membuat organisasi **PT Nusantara Kerja Mandiri** (kode `demo`): 3 kantor (Kantor Pusat Jakarta, Kantor Cabang Bandung, Kantor Cabang Surabaya), 6 divisi perkantoran (IT, General Affairs, Facility & Engineering, HR & People, Finance & Accounting, Marketing & Creative) beserta kategorinya, 11 pengguna, dan 22 aset contoh. Bila `APP_MODE="saas"`, seeder juga membuat organisasi **PT Mitra Uji B** (kode `uji-b`) untuk menguji isolasi.
 
 ---
 
@@ -106,16 +106,19 @@ Server akan aktif pada alamat **[http://localhost:3000](http://localhost:3000)**
 
 Akun bawaan organisasi `demo` (pada mode `saas`, isi kolom kode organisasi dengan `demo`, atau login memakai email):
 
-| Username | Password | Peran | Divisi | Outlet |
+| Username | Password | Peran | Divisi | Kantor |
 | :--- | :--- | :--- | :--- | :--- |
 | `superadmin` (email `superadmin@demo.local`) | `admin123` | Super Admin | Semua | Semua |
-| `admin_it` | `admin123` | Admin Divisi | IT | Bogor |
-| `staff_it` | `staff123` | Staf Divisi | IT | Bogor |
-| `admin_it_jakarta` | `admin123` | Admin Divisi | IT | Jakarta Selatan |
-| `admin_kitchen` | `admin123` | Admin Divisi | Kitchen | Bogor |
-| `staff_kitchen` | `staff123` | Staf Divisi | Kitchen | Bogor |
-| `admin_engineering` | `admin123` | Admin Divisi | Engineering | Bogor + Jakarta Selatan |
-| `teknisi_engineering` | `staff123` | Staf Divisi | Engineering | Bogor + Jakarta Selatan |
+| `admin_it` | `admin123` | Admin Divisi | IT | Kantor Pusat Jakarta |
+| `staff_it` | `staff123` | Staf Divisi | IT | Kantor Pusat Jakarta |
+| `admin_it_bandung` | `admin123` | Admin Divisi | IT | Kantor Cabang Bandung |
+| `admin_ga` | `admin123` | Admin Divisi | General Affairs | Kantor Pusat Jakarta |
+| `staff_ga` | `staff123` | Staf Divisi | General Affairs | Kantor Pusat Jakarta |
+| `admin_facility` | `admin123` | Admin Divisi | Facility & Engineering | Kantor Pusat Jakarta + Kantor Cabang Bandung |
+| `teknisi_facility` | `staff123` | Staf Divisi | Facility & Engineering | Kantor Pusat Jakarta + Kantor Cabang Bandung |
+| `admin_hr` | `admin123` | Admin Divisi | HR & People | Kantor Pusat Jakarta |
+| `admin_finance` | `admin123` | Admin Divisi | Finance & Accounting | Kantor Pusat Jakarta |
+| `admin_marketing` | `admin123` | Admin Divisi | Marketing & Creative | Kantor Pusat Jakarta + Kantor Cabang Bandung |
 
 Organisasi `uji-b` (mode `saas` saja): `superadmin` / `admin123` dan `admin_it` / `admin123`.
 

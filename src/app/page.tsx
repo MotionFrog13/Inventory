@@ -145,7 +145,15 @@ export default async function DashboardPage() {
         })
       : Promise.resolve([]),
     isSuperAdmin
-      ? db.division.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } })
+      ? db.division.findMany({
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            _count: { select: { categories: true } },
+          },
+          orderBy: { name: "asc" },
+        })
       : Promise.resolve([]),
   ]);
 
@@ -157,12 +165,12 @@ export default async function DashboardPage() {
   // Cek apakah ada peringatan kritis aktif
   const hasAlerts = expiringAssets.length > 0 || brokenAssetsPending.length > 0 || slaOverdueIncidents.length > 0;
 
-  // Label cakupan: divisi pengguna (atau "Semua Divisi") dan wilayah outletnya,
+  // Label cakupan: divisi pengguna (atau "Semua Divisi") dan wilayah kantornya,
   // agar angka pada kartu tidak salah dibaca sebagai angka seluruh organisasi.
   const divisionLabel = divisionScopeLabel(user, locale);
   const dashboardSubtitle = t("Status real-time operasional aset {0} di {1}.", [divisionLabel, branchScopeLabel(user, locale)]);
   const branchBadge = isSuperAdmin
-    ? t("Semua Outlet")
+    ? t("Semua Kantor")
     : user.branches.map((b) => b.name).join(", ");
 
   // Divisi tanpa aset tetap tampil (angka nol) agar Super Admin melihat
@@ -172,6 +180,8 @@ export default async function DashboardPage() {
     return {
       id: division.id,
       name: division.name,
+      description: division.description,
+      categories: division._count.categories,
       items: group?._count.id ?? 0,
       active: group?._sum.activeQty ?? 0,
       broken: group?._sum.brokenQty ?? 0,
@@ -199,7 +209,7 @@ export default async function DashboardPage() {
               ? "bg-purple-50 text-purple-700 border-purple-200"
               : "bg-emerald-50 text-emerald-700 border-emerald-200/60"
           }`}>
-            <span><UiIcon name="building" className="inline-block align-middle" /></span>{t("Outlet:")}{" "}{branchBadge}
+            <span><UiIcon name="building" className="inline-block align-middle" /></span>{t("Kantor:")}{" "}{branchBadge}
           </span>
         </div>
       </div>
@@ -243,14 +253,14 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        {/* Card 3: Cabang */}
+        {/* Card 3: Kantor */}
         <div className="ui-panel bg-white border border-slate-200 rounded-xl p-5 shadow-xs relative overflow-hidden transition hover:shadow-md">
           <div className="flex justify-between items-start">
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                {isSuperAdmin ? t("Total Cabang") : t("Outlet Anda")}
+                {isSuperAdmin ? t("Total Kantor") : t("Kantor Anda")}
               </p>
-              {/* Pengguna ber-outlet tunggal melihat NAMA outletnya, bukan angka
+              {/* Pengguna ber-kantor tunggal melihat NAMA kantornya, bukan angka
                   "1" yang tidak memberi informasi apa pun */}
               {singleBranchName && !isSuperAdmin ? (
                 <h3 className="text-xl font-extrabold text-slate-900 mt-2 leading-snug">{singleBranchName}</h3>
@@ -263,8 +273,8 @@ export default async function DashboardPage() {
           <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
             <span>
               {isSuperAdmin
-                ? t("Tersebar di seluruh area operasional")
-                : t("Seluruh angka di halaman ini hanya mencakup outlet Anda")}
+                ? t("Tersebar di seluruh lokasi kantor")
+                : t("Seluruh angka di halaman ini hanya mencakup kantor Anda")}
             </span>
           </div>
         </div>
@@ -290,8 +300,11 @@ export default async function DashboardPage() {
           melihat divisinya sendiri, jadi tabel ini tidak memberi informasi) */}
       {isSuperAdmin && divisionRows.length > 0 && (
         <div className="ui-panel bg-white border border-slate-200/80 rounded-xl p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-bold text-slate-900">{t("Ringkasan per Divisi")}</h2>
+          <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">{t("Ringkasan per Divisi")}</h2>
+              <p className="text-xs text-slate-500 mt-0.5">{t("{0} divisi aktif terdaftar di organisasi Anda.", [divisionRows.length])}</p>
+            </div>
             <Link href="/divisions" className="text-xs font-semibold text-indigo-600 hover:underline">{t("Kelola Divisi →")}</Link>
           </div>
           <div className="overflow-x-auto">
@@ -299,6 +312,7 @@ export default async function DashboardPage() {
               <thead>
                 <tr className="text-xs text-slate-500 uppercase tracking-wider border-b border-slate-100">
                   <th className="py-2 font-semibold">{t("Divisi")}</th>
+                  <th className="py-2 font-semibold text-right">{t("Kategori")}</th>
                   <th className="py-2 font-semibold text-right">Item</th>
                   <th className="py-2 font-semibold text-right">{t("Aktif (pcs)")}</th>
                   <th className="py-2 font-semibold text-right">{t("Rusak (pcs)")}</th>
@@ -312,7 +326,11 @@ export default async function DashboardPage() {
                       <Link href={`/assets?divisionId=${row.id}`} className="hover:text-indigo-600 hover:underline">
                         {row.name}
                       </Link>
+                      {row.description && (
+                        <p className="text-xs font-normal text-slate-400 truncate max-w-md">{row.description}</p>
+                      )}
                     </td>
+                    <td className="py-2.5 text-right text-slate-500">{row.categories}</td>
                     <td className="py-2.5 text-right text-slate-700">{row.items}</td>
                     <td className="py-2.5 text-right text-emerald-700 font-semibold">{row.active}</td>
                     <td className={`py-2.5 text-right font-semibold ${row.broken > 0 ? "text-rose-700" : "text-slate-400"}`}>{row.broken}</td>
@@ -364,7 +382,7 @@ export default async function DashboardPage() {
                   <tr className="text-slate-500 border-b border-red-100">
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Nama Perangkat")}</th>
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Kategori")}</th>
-                    <th className="pb-2 font-semibold uppercase tracking-wider">{t("Cabang")}</th>
+                    <th className="pb-2 font-semibold uppercase tracking-wider">{t("Kantor")}</th>
                     <th className="pb-2 font-semibold uppercase tracking-wider">Serial Number</th>
                     <th className="pb-2 font-semibold uppercase tracking-wider text-right">{t("Aksi")}</th>
                   </tr>
@@ -410,7 +428,7 @@ export default async function DashboardPage() {
                 <thead>
                   <tr className="text-slate-500 border-b border-amber-100">
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Perangkat")}</th>
-                    <th className="pb-2 font-semibold uppercase tracking-wider">{t("Cabang")}</th>
+                    <th className="pb-2 font-semibold uppercase tracking-wider">{t("Kantor")}</th>
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Keluhan Kerusakan")}</th>
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Tanggal Lapor")}</th>
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Durasi Aktif")}</th>
@@ -457,7 +475,7 @@ export default async function DashboardPage() {
                 <thead>
                   <tr className="text-slate-500 border-b border-slate-100">
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Nama Perangkat")}</th>
-                    <th className="pb-2 font-semibold uppercase tracking-wider">{t("Cabang")}</th>
+                    <th className="pb-2 font-semibold uppercase tracking-wider">{t("Kantor")}</th>
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Status Aset")}</th>
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Batas Garansi")}</th>
                     <th className="pb-2 font-semibold uppercase tracking-wider">{t("Sisa Hari")}</th>

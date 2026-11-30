@@ -163,7 +163,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-5 animate-fade-in">
       <PageHeading eyebrow={t("Inventaris & operasional")} title={<>{t("Laporan & Statistik")}</>} description={<>{t("Analisis kondisi aset, riwayat kerusakan, dan status garansi aset.")}</>} />
-      <GuideCard title={t("Pahami angka dalam laporan")} icon="chart">{t("Jumlah item menunjukkan banyaknya jenis aset terdaftar, sedangkan pcs menunjukkan jumlah stok. Laporan mengikuti divisi dan outlet yang dapat Anda akses.")}</GuideCard>
+      <GuideCard title={t("Pahami angka dalam laporan")} icon="chart">{t("Jumlah item menunjukkan banyaknya jenis aset terdaftar, sedangkan pcs menunjukkan jumlah stok. Laporan mengikuti divisi dan kantor yang dapat Anda akses.")}</GuideCard>
 
 
       {/* Tab Navigation */}
@@ -199,7 +199,7 @@ export default function ReportsPage() {
           {/* KPI Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <KpiCard label={t("Total Aset")} value={summaryData.totalAssets} icon="box" colorClass="bg-indigo-50" />
-            <KpiCard label={t("Total Cabang")} value={summaryData.totalBranches} icon="building" colorClass="bg-blue-50" />
+            <KpiCard label={t("Total Kantor")} value={summaryData.totalBranches} icon="building" colorClass="bg-blue-50" />
             <KpiCard label={t("Total Insiden")} value={summaryData.totalIncidents} icon="tool" colorClass="bg-amber-50" />
             <KpiCard label={t("Insiden Aktif")} value={summaryData.unresolvedIncidents} icon="clock" colorClass="bg-red-50" highlight={summaryData.unresolvedIncidents > 0} />
           </div>
@@ -222,7 +222,7 @@ export default function ReportsPage() {
             {/* By Branch */}
             <div className="ui-panel bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
               <h2 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-                <span><UiIcon name="building" className="inline-block align-middle" /></span>{" "}{t("Aset per Cabang")}</h2>
+                <span><UiIcon name="building" className="inline-block align-middle" /></span>{" "}{t("Aset per Kantor")}</h2>
               <DistributionBar
                 items={summaryData.assetsByBranch.map((b) => ({
                   label: b.name,
@@ -392,7 +392,7 @@ function WarrantyTable({ title, assets, headerClass }: {
             <tr className="border-b border-slate-100">
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Aset")}</th>
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Kategori")}</th>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Cabang")}</th>
+              <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Kantor")}</th>
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Garansi Hingga")}</th>
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Sisa / Lewat")}</th>

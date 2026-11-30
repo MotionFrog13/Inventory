@@ -25,7 +25,7 @@ export async function POST(
     // Validasi required fields
     if (!toBranchId || !reason) {
       return errorResponse(
-        "Cabang tujuan dan alasan transfer wajib diisi",
+        "Kantor tujuan dan alasan transfer wajib diisi",
         "Validasi gagal",
         400
       );
@@ -79,20 +79,20 @@ export async function POST(
     // Prevent transfer to same branch
     if (asset.branchId === toBranchId) {
       return errorResponse(
-        "Tidak dapat mentransfer ke cabang yang sama",
+        "Tidak dapat mentransfer ke kantor yang sama",
         "Validasi gagal",
         400
       );
     }
 
-    // Cabang tujuan boleh cabang mana pun DI ORGANISASI yang sama — ID cabang
+    // Kantor tujuan boleh kantor mana pun DI ORGANISASI yang sama — ID kantor
     // organisasi lain tidak ditemukan oleh client tenant.
     const toBranch = await db.branch.findUnique({
       where: { id: toBranchId },
     });
 
     if (!toBranch) {
-      return errorResponse("Cabang tujuan tidak ditemukan", "Validasi gagal", 400);
+      return errorResponse("Kantor tujuan tidak ditemukan", "Validasi gagal", 400);
     }
 
     // Buat Transfer record dengan status PENDING (aset belum berpindah)

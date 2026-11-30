@@ -73,8 +73,8 @@ export async function run() {
   await runTest("ORG-06", "Kode organisasi menentukan akun; username sama di dua organisasi", async () => {
     const meDemo = await safeJson(await fetch(`${BASE_URL}/api/auth/me`, { headers: headersFor("SUPER_ADMIN") }));
     const meB = await safeJson(await fetch(`${BASE_URL}/api/auth/me`, { headers: headersFor("B_SUPER_ADMIN") }));
-    // admin_kitchen hanya ada di demo; kode organisasi "tidak-ada" tidak terdaftar.
-    const wrongOrg = await loginAs("uji-b", "admin_kitchen", "admin123");
+    // admin_ga hanya ada di demo; kode organisasi "tidak-ada" tidak terdaftar.
+    const wrongOrg = await loginAs("uji-b", "admin_ga", "admin123");
     const missingOrg = await loginAs("tidak-ada", "superadmin", "admin123");
     const wrongOrgBody = await safeJson(wrongOrg);
     const missingOrgBody = await safeJson(missingOrg);

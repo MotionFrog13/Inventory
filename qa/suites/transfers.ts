@@ -21,14 +21,14 @@ export async function run() {
   }
 
   // TC-MUT-01 — pengajuan tidak memindahkan aset; persetujuan memindahkannya
-  // di dalam transaksi. Dijalankan sebagai SUPER_ADMIN (lintas outlet) atas aset
-  // Bandung; aset dikembalikan ke Bandung di akhir agar suite bisa diulang.
-  const transferAssetId = "asset-ups-bandung";
+  // di dalam transaksi. Dijalankan sebagai SUPER_ADMIN (lintas kantor) atas aset
+  // Surabaya; aset dikembalikan ke Surabaya di akhir agar suite bisa diulang.
+  const transferAssetId = "asset-ups-sby";
   try {
     const reqRes = await fetch(`${BASE_URL}/api/assets/${transferAssetId}/transfer`, {
       method: "POST",
       headers: jsonHeaders("SUPER_ADMIN"),
-      body: JSON.stringify({ toBranchId: "branch-bogor", reason: "Testing transfer approval" }),
+      body: JSON.stringify({ toBranchId: "branch-jakarta", reason: "Testing transfer approval" }),
     });
     const reqData = await safeJson(reqRes);
     if (reqRes.status !== 201) {
@@ -43,7 +43,7 @@ export async function run() {
     const checkData = await safeJson(
       await fetch(`${BASE_URL}/api/assets/${transferAssetId}`, { headers: headersFor("SUPER_ADMIN") })
     );
-    const isBranchUnchanged = checkData?.data?.branchId === "branch-bandung";
+    const isBranchUnchanged = checkData?.data?.branchId === "branch-surabaya";
 
     const approveRes = await fetch(`${BASE_URL}/api/transfers/${transferId}/approve`, {
       method: "POST",
@@ -53,7 +53,7 @@ export async function run() {
     const finalData = await safeJson(
       await fetch(`${BASE_URL}/api/assets/${transferAssetId}`, { headers: headersFor("SUPER_ADMIN") })
     );
-    const isBranchChanged = finalData?.data?.branchId === "branch-bogor";
+    const isBranchChanged = finalData?.data?.branchId === "branch-jakarta";
 
     const passed = isBranchUnchanged && approveRes.status === 200 && isBranchChanged;
     recordResult(
@@ -61,23 +61,23 @@ export async function run() {
       "Transfer request creates PENDING transfer, approval updates branchId inside transaction",
       passed,
       passed
-        ? "Before branch: branch-bandung, After branch: branch-bogor"
+        ? "Before branch: branch-surabaya, After branch: branch-jakarta"
         : `Failed. Unchanged Check: ${isBranchUnchanged}, Approve status: ${approveRes.status}, Final branch: ${finalData?.data?.branchId || "Unknown"}`
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     recordResult("MUT-01", "Transfer request creates PENDING transfer, approval updates branchId inside transaction", false, message);
   } finally {
-    // Kembalikan aset ke Bandung bila sempat berpindah, agar suite bisa diulang.
+    // Kembalikan aset ke Surabaya bila sempat berpindah, agar suite bisa diulang.
     const current = await safeJson(
       await fetch(`${BASE_URL}/api/assets/${transferAssetId}`, { headers: headersFor("SUPER_ADMIN") })
     );
-    if (current?.data?.branchId === "branch-bogor") {
+    if (current?.data?.branchId === "branch-jakarta") {
       const back = await safeJson(
         await fetch(`${BASE_URL}/api/assets/${transferAssetId}/transfer`, {
           method: "POST",
           headers: jsonHeaders("SUPER_ADMIN"),
-          body: JSON.stringify({ toBranchId: "branch-bandung", reason: "QA cleanup MUT-01" }),
+          body: JSON.stringify({ toBranchId: "branch-surabaya", reason: "QA cleanup MUT-01" }),
         })
       );
       if (back?.data?.id) {
@@ -90,14 +90,14 @@ export async function run() {
   }
 
   // TC-MUT-02 — penolakan transfer tidak memindahkan aset.
-  // asset-pc-lenovo-bogor tidak dipakai tes lain dan tidak punya transfer PENDING.
+  // asset-pc-lenovo-jkt tidak dipakai tes lain dan tidak punya transfer PENDING.
   try {
-    const assetId = "asset-pc-lenovo-bogor";
+    const assetId = "asset-pc-lenovo-jkt";
     const beforeBranch = (
       await safeJson(await fetch(`${BASE_URL}/api/assets/${assetId}`, { headers: headersFor("ADMIN_IT") }))
     )?.data?.branchId;
 
-    const targetBranch = beforeBranch === "branch-bandung" ? "branch-bogor" : "branch-bandung";
+    const targetBranch = beforeBranch === "branch-surabaya" ? "branch-jakarta" : "branch-surabaya";
     const reqRes = await fetch(`${BASE_URL}/api/assets/${assetId}/transfer`, {
       method: "POST",
       headers: jsonHeaders("STAFF_IT"),
@@ -133,16 +133,16 @@ export async function run() {
     recordResult("MUT-02", "Transfer rejection sets status REJECTED and leaves asset branch unchanged", false, message);
   }
 
-  // TC-TRF-01/02: mutasi antar outlet — terlihat kedua sisi, disetujui hanya asal
+  // TC-TRF-01/02: mutasi antar kantor — terlihat kedua sisi, disetujui hanya asal
   try {
-    // Aset Jakarta diajukan pindah ke Bogor oleh outlet ASAL (Jakarta).
-    // Sengaja BUKAN `asset-router-mikrotik-jkt` — seed sudah memberinya satu
+    // Aset Bandung diajukan pindah ke Jakarta oleh kantor ASAL (Bandung).
+    // Sengaja BUKAN `asset-router-mikrotik-bdg` — seed sudah memberinya satu
     // transfer PENDING, dan satu aset hanya boleh punya satu pengajuan aktif.
-    const jakartaAssetId = "asset-laptop-asus-jkt";
-    const reqRes = await fetch(`${BASE_URL}/api/assets/${jakartaAssetId}/transfer`, {
+    const bandungAssetId = "asset-laptop-thinkpad-bdg";
+    const reqRes = await fetch(`${BASE_URL}/api/assets/${bandungAssetId}/transfer`, {
       method: "POST",
-      headers: jsonHeaders("ADMIN_IT_JAKARTA"),
-      body: JSON.stringify({ toBranchId: "branch-bogor", reason: "QA cross-outlet transfer" }),
+      headers: jsonHeaders("ADMIN_IT_BANDUNG"),
+      body: JSON.stringify({ toBranchId: "branch-jakarta", reason: "QA cross-office transfer" }),
     });
     const reqData = await safeJson(reqRes);
     const transferId = reqData?.data?.id;
@@ -151,7 +151,7 @@ export async function run() {
       throw new Error(`Pengajuan gagal: ${reqRes.status} ${JSON.stringify(reqData)}`);
     }
 
-    // Outlet TUJUAN (Bogor) harus dapat MELIHAT mutasi yang masuk ke outletnya.
+    // Kantor TUJUAN (Jakarta) harus dapat MELIHAT mutasi yang masuk ke kantornya.
     const listData = await safeJson(
       await fetch(`${BASE_URL}/api/transfers?limit=100`, { headers: headersFor("ADMIN_IT") })
     );
@@ -159,7 +159,7 @@ export async function run() {
       (t: { id: string }) => t.id === transferId
     );
 
-    // ...namun TIDAK boleh menyetujuinya — kewenangan ada di outlet asal.
+    // ...namun TIDAK boleh menyetujuinya — kewenangan ada di kantor asal.
     const approveRes = await fetch(`${BASE_URL}/api/transfers/${transferId}/approve`, {
       method: "POST",
       headers: headersFor("ADMIN_IT"),
@@ -168,53 +168,53 @@ export async function run() {
     const passed = visibleToDestination && approveRes.status === 403;
     recordResult(
       "TRF-01",
-      "Destination outlet can see an incoming transfer but cannot approve it",
+      "Destination office can see an incoming transfer but cannot approve it",
       passed,
       passed
-        ? "Terlihat oleh outlet tujuan, approve ditolak 403"
+        ? "Terlihat oleh kantor tujuan, approve ditolak 403"
         : `Terlihat: ${visibleToDestination}, approve status: ${approveRes.status}`
     );
 
-    // Bersihkan: outlet asal menolak pengajuannya sendiri agar aset tetap di Jakarta
+    // Bersihkan: kantor asal menolak pengajuannya sendiri agar aset tetap di Bandung
     // dan tidak ada transfer PENDING yang menggantung untuk run berikutnya.
     const rejectRes = await fetch(`${BASE_URL}/api/transfers/${transferId}/reject`, {
       method: "POST",
-      headers: jsonHeaders("ADMIN_IT_JAKARTA"),
+      headers: jsonHeaders("ADMIN_IT_BANDUNG"),
       body: JSON.stringify({ notes: "QA cleanup" }),
     });
 
     recordResult(
       "TRF-02",
-      "Origin outlet can reject its own transfer request",
+      "Origin office can reject its own transfer request",
       rejectRes.status === 200,
-      rejectRes.status === 200 ? "Reject 200 oleh outlet asal" : `Status: ${rejectRes.status}`
+      rejectRes.status === 200 ? "Reject 200 oleh kantor asal" : `Status: ${rejectRes.status}`
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    recordResult("TRF-01", "Destination outlet can see an incoming transfer but cannot approve it", false, message);
+    recordResult("TRF-01", "Destination office can see an incoming transfer but cannot approve it", false, message);
   }
 
-  await runTest("TRF-05", "Admin pemegang outlet asal & tujuan dapat menyetujui mutasinya", async () => {
+  await runTest("TRF-05", "Admin pemegang kantor asal & tujuan dapat menyetujui mutasinya", async () => {
     const move = async (from: string, to: string) => {
       const req = await safeJson(
-        await fetch(`${BASE_URL}/api/assets/asset-ac-bogor/transfer`, {
+        await fetch(`${BASE_URL}/api/assets/asset-ac-jkt/transfer`, {
           method: "POST",
-          headers: jsonHeaders("ADMIN_ENGINEERING"),
+          headers: jsonHeaders("ADMIN_FACILITY"),
           body: JSON.stringify({ toBranchId: to, reason: `QA ${from} → ${to}` }),
         })
       );
-      const approve = await fetch(`${BASE_URL}/api/transfers/${req?.data?.id}/approve`, { method: "POST", headers: headersFor("ADMIN_ENGINEERING") });
+      const approve = await fetch(`${BASE_URL}/api/transfers/${req?.data?.id}/approve`, { method: "POST", headers: headersFor("ADMIN_FACILITY") });
       return approve.status;
     };
-    const approved = await move("branch-bogor", "branch-jakarta");
-    const moved = await safeJson(await fetch(`${BASE_URL}/api/assets/asset-ac-bogor`, { headers: headersFor("ADMIN_ENGINEERING") }));
-    const restored = await move("branch-jakarta", "branch-bogor"); // kembalikan untuk run berikutnya
-    const passed = approved === 200 && moved?.data?.branchId === "branch-jakarta" && restored === 200;
+    const approved = await move("branch-jakarta", "branch-bandung");
+    const moved = await safeJson(await fetch(`${BASE_URL}/api/assets/asset-ac-jkt`, { headers: headersFor("ADMIN_FACILITY") }));
+    const restored = await move("branch-bandung", "branch-jakarta"); // kembalikan untuk run berikutnya
+    const passed = approved === 200 && moved?.data?.branchId === "branch-bandung" && restored === 200;
     return { passed, notes: `approve=${approved} branch=${moved?.data?.branchId} restore=${restored}` };
   });
 
   await runTest("ORG-04", "Tujuan transfer milik organisasi lain ditolak 400", async () => {
-    const res = await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-bogor/transfer`, {
+    const res = await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-jkt/transfer`, {
       method: "POST",
       headers: jsonHeaders("ADMIN_IT"),
       body: JSON.stringify({ toBranchId: "branch-b1", reason: "QA lintas organisasi" }),

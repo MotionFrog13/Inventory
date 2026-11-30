@@ -12,7 +12,7 @@ export default function QuickStart({ canCreate }: { canCreate: boolean }) {
       <div className="quick-start-links">
         <Link className="quick-start-link" href="/assets"><UiIcon name="box" /><div><strong>{t("Temukan aset")}</strong><span>{t("Cari aset dan periksa kondisi stok")}</span></div></Link>
         <Link className="quick-start-link" href="/incidents"><UiIcon name="tool" /><div><strong>{t("Pantau insiden")}</strong><span>{t("Laporkan dan tindak lanjuti kerusakan")}</span></div></Link>
-        <Link className="quick-start-link" href={canCreate ? "/assets/new" : "/transfers"}><UiIcon name={canCreate ? "plus" : "transfer"} /><div><strong>{canCreate ? t("Tambahkan aset") : t("Lihat mutasi aset")}</strong><span>{canCreate ? t("Daftarkan inventaris ke ruang kerja") : t("Pantau perpindahan antar-outlet")}</span></div></Link>
+        <Link className="quick-start-link" href={canCreate ? "/assets/new" : "/transfers"}><UiIcon name={canCreate ? "plus" : "transfer"} /><div><strong>{canCreate ? t("Tambahkan aset") : t("Lihat mutasi aset")}</strong><span>{canCreate ? t("Daftarkan inventaris ke ruang kerja") : t("Pantau perpindahan antar-kantor")}</span></div></Link>
       </div>
     </section>
   );

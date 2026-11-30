@@ -16,7 +16,7 @@ interface HeaderProps {
   menuButtonRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-const sections: Record<string, string> = { assets: "Aset", incidents: "Insiden", transfers: "Mutasi Aset", branches: "Cabang", reports: "Laporan", divisions: "Divisi & Kategori", users: "Pengguna", "activity-logs": "Log Aktivitas" };
+const sections: Record<string, string> = { assets: "Aset", incidents: "Insiden", transfers: "Mutasi Aset", branches: "Kantor", reports: "Laporan", divisions: "Divisi & Kategori", users: "Pengguna", "activity-logs": "Log Aktivitas" };
 
 export default function Header({ user, menuOpen, onMenuClick, menuButtonRef }: HeaderProps) {
   const { t, locale } = useI18n();
@@ -29,7 +29,7 @@ export default function Header({ user, menuOpen, onMenuClick, menuButtonRef }: H
   const accountRef = useRef<HTMLButtonElement>(null);
   const segment = pathname.split("/")[1];
   const section = segment === "divisions" && user?.role === "DIVISION_ADMIN" ? t("Kategori") : sections[segment];
-  const branchBadge = !user ? "" : user.role === "SUPER_ADMIN" ? t("Semua outlet") : user.branches.map((b) => b.name).join(", ");
+  const branchBadge = !user ? "" : user.role === "SUPER_ADMIN" ? t("Semua kantor") : user.branches.map((b) => b.name).join(", ");
 
   useEffect(() => {
     if (!showMenu) return;

@@ -35,7 +35,7 @@ export interface ScopedIdentity {
 }
 
 export const UNASSIGNED_MESSAGE =
-  "Akun Anda belum ditugaskan ke divisi dan outlet. Hubungi Super Admin.";
+  "Akun Anda belum ditugaskan ke divisi dan kantor. Hubungi Super Admin.";
 
 const CROSS_DIVISION_ERROR = "Unauthorized cross-division access detected.";
 const CROSS_BRANCH_ERROR = "Unauthorized cross-branch access detected.";
@@ -183,7 +183,7 @@ export function validateAssignment(
   ) {
     return {
       ok: false,
-      message: "Minimal satu outlet wajib dipilih untuk peran selain Super Admin — akun tanpa outlet tidak dapat mengakses data apa pun.",
+      message: "Minimal satu kantor wajib dipilih untuk peran selain Super Admin — akun tanpa kantor tidak dapat mengakses data apa pun.",
     };
   }
   return { ok: true, divisionId, branchIds: [...new Set(branchIds as string[])] };

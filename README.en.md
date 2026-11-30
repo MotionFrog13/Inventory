@@ -5,11 +5,11 @@
 
 # Inventory
 
-**Open-source asset & inventory management for organizations with many divisions and outlets.**
+**Open-source corporate asset & inventory management for multi-division, multi-office organizations.**
 
 [English README](README.en.md) · [Bahasa Indonesia](README.md#ringkasan-bahasa-indonesia)
 
-Track every item by condition, move stock between outlets with approvals, write off assets with a documented report, and handle damage tickets — all scoped per organization, division, and outlet.
+Track every office asset by condition, asset tag, assignee, and room/floor, move stock between offices with approvals, write off assets with a documented report, and handle damage tickets — all scoped per organization, division, and office.
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-4f46e5.svg)](LICENSE)
 [![CI](https://github.com/MotionFrog13/Inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/MotionFrog13/Inventory/actions/workflows/ci.yml)
@@ -30,10 +30,11 @@ Track every item by condition, move stock between outlets with approvals, write 
 ## Features
 
 - **Multi-tenant by design** — every row belongs to an organization. Isolation is enforced twice: a tenant-bound Prisma client injects the organization into every query, and composite foreign keys `(organizationId, …)` make the database itself reject cross-tenant references. Another organization's data simply answers `404`.
-- **Dynamic divisions & categories** — create divisions such as IT, Kitchen, Engineering, or Housekeeping, each with its own asset categories. No hard-coded asset types.
-- **Three role tiers** — Super Admin, Division Admin, and Division Staff. Labels follow the division ("Kitchen Admin", "IT Staff" in English). Division admins and staff can be assigned to **several outlets** and must have both a division and at least one outlet before they can access inventory.
-- **Stock by condition** — one item can hold many pieces split into *active*, *broken*, *in repair*, *retired*, and *reserved* buckets. The item status is derived from the buckets, so 92 working + 8 broken chopsticks still show as active.
-- **Outlet transfers** — request a move to another outlet; an admin of the **origin** outlet or a Super Admin can approve, and the move is applied in a single database transaction.
+- **Dynamic divisions & categories (+ office templates)** — create corporate divisions such as IT, General Affairs, Facility & Engineering, HR & People, Finance & Accounting, Marketing & Creative, or Operations & Legal — manually or via 1-click office division templates — each with its own asset categories.
+- **Office asset tracking** — record optional **Asset Tag (`assetCode`)** (unique per organization), **Assigned To (`assignedTo`)**, and **Room / Floor (`roomLocation`)** for every item, searchable across the entire inventory.
+- **Three role tiers** — Super Admin, Division Admin, and Division Staff. Labels follow the division ("General Affairs Admin", "IT Staff" in English). Division admins and staff can be assigned to **several offices** and must have both a division and at least one office before they can access inventory.
+- **Stock by condition** — one item can hold many pieces split into *active*, *broken*, *in repair*, *retired*, and *reserved* buckets. The item status is derived from the buckets, so 92 active + 8 damaged employee ID cards still show as active.
+- **Inter-office transfers** — request a move to another office; an admin of the **origin** office or a Super Admin can approve, and the move is applied in a single database transaction.
 - **Write-offs with evidence (BAP)** — submit a disposal report with a PDF or photo (images are compressed server-side to WebP). Documents are stored outside the web root and only open for users who can see the asset. Only the submitted pieces are reserved, the rest stays usable; approval removes them for good, rejection returns them to their original bucket.
 - **Incident tickets** — report broken pieces, let staff propose a fix, and let admins approve or resolve directly. The chosen outcome decides where the pieces go (active, repair, retired).
 - **Reports & alerts** — per-division and per-category distribution, monthly incident trends, warranty expiry, and SLA-overdue tickets on the dashboard.

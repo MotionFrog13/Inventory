@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 import { useCallback, useEffect, useState } from "react";
 import AccessDenied from "@/components/AccessDenied";
+import { OFFICE_DIVISION_PRESETS } from "@/lib/office-presets";
 import type { SessionUserView } from "@/lib/utils";
 
 interface CategoryRow {
@@ -31,6 +32,7 @@ type Modal =
   | { kind: "category"; divisionId: string; category: CategoryRow | null }
   | { kind: "delete-division"; division: DivisionRow }
   | { kind: "delete-category"; category: CategoryRow }
+  | { kind: "presets" }
   | null;
 
 const inputClass =
@@ -45,6 +47,7 @@ export default function DivisionsPage() {
   const [modal, setModal] = useState<Modal>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [selectedPresets, setSelectedPresets] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +71,8 @@ export default function DivisionsPage() {
   const isSuperAdmin = me?.role === "SUPER_ADMIN";
   const canManage = isSuperAdmin || me?.role === "DIVISION_ADMIN";
 
+  const existingDivisionNames = new Set(divisions.map((d) => d.name.toLowerCase()));
+
   function open(next: Modal) {
     setModal(next);
     setError(null);
@@ -77,6 +82,20 @@ export default function DivisionsPage() {
       : ""
     );
     setDescription(next?.kind === "division" ? next.division?.description ?? "" : "");
+    if (next?.kind === "presets") {
+      // Pilih otomatis preset yang belum ada agar 1 klik langsung siap pakai.
+      const missing = OFFICE_DIVISION_PRESETS
+        .filter((preset) => !existingDivisionNames.has(preset.name.toLowerCase()))
+        .map((preset) => preset.key);
+      setSelectedPresets(missing.length > 0 ? missing : OFFICE_DIVISION_PRESETS.map((p) => p.key));
+    }
+  }
+
+  function togglePreset(key: string) {
+    setSelectedPresets((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+    setError(null);
   }
 
   async function submit(e: React.FormEvent) {
@@ -104,6 +123,15 @@ export default function DivisionsPage() {
       case "delete-category":
         url = `/api/categories/${modal.category.id}`;
         method = "DELETE";
+        break;
+      case "presets":
+        if (selectedPresets.length === 0) {
+          setError("Pilih minimal satu template divisi yang valid");
+          return;
+        }
+        url = "/api/divisions/presets";
+        method = "POST";
+        body = { presetKeys: selectedPresets };
         break;
     }
 
@@ -142,28 +170,41 @@ export default function DivisionsPage() {
   }
 
   const isDelete = modal?.kind === "delete-division" || modal?.kind === "delete-category";
+  const isPresets = modal?.kind === "presets";
 
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <PageHeading eyebrow={t("Administrasi")} title={<>{isSuperAdmin ? t("Divisi & Kategori") : t("Kategori {0}", [me?.division?.name ?? ""])}</>} description={<>{isSuperAdmin
-              ? t("Atur divisi organisasi Anda dan kategori aset di setiap divisi.")
+              ? t("Atur divisi perkantoran organisasi Anda dan kategori aset di setiap divisi.")
               : t("Atur kategori aset di divisi Anda.")}</>} />
         {isSuperAdmin && (
-          <button
-            onClick={() => open({ kind: "division", division: null })}
-            className="bg-indigo-600 text-white font-semibold px-4 py-2.5 rounded-xl text-sm hover:bg-indigo-700 active:scale-[0.98] transition-all duration-200 ease-in-out shadow-sm"
-          >{t("+ Tambah Divisi")}</button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => open({ kind: "presets" })}
+              className="bg-white border border-indigo-200 text-indigo-700 font-semibold px-4 py-2.5 rounded-xl text-sm hover:bg-indigo-50 active:scale-[0.98] transition-all duration-200 ease-in-out shadow-xs"
+            >{t("Template Divisi Kantor")}</button>
+            <button
+              onClick={() => open({ kind: "division", division: null })}
+              className="bg-indigo-600 text-white font-semibold px-4 py-2.5 rounded-xl text-sm hover:bg-indigo-700 active:scale-[0.98] transition-all duration-200 ease-in-out shadow-sm"
+            >{t("+ Tambah Divisi")}</button>
+          </div>
         )}
       </div>
-      <GuideCard title={t("Susun inventaris agar mudah ditemukan")} icon="layers">{t("Kategori mengelompokkan aset di dalam divisi. Buat kategori terlebih dahulu sebelum menambahkan aset baru.")}</GuideCard>
+      <GuideCard title={t("Susun inventaris agar mudah ditemukan")} icon="layers">{t("Kategori mengelompokkan aset di dalam divisi. Buat kategori terlebih dahulu sebelum menambahkan aset baru, atau gunakan Template Divisi Kantor untuk menyiapkan struktur divisi perkantoran secara cepat.")}</GuideCard>
 
 
       {divisions.length === 0 ? (
-        <div className="ui-panel bg-white border border-slate-200/80 rounded-2xl shadow-xs py-16 text-center">
-          <div className="text-5xl mb-3 opacity-60"><UiIcon size={40} name="layers" className="inline-block align-middle" /></div>
+        <div className="ui-panel bg-white border border-slate-200/80 rounded-2xl shadow-xs py-16 text-center space-y-3">
+          <div className="text-5xl opacity-60"><UiIcon size={40} name="layers" className="inline-block align-middle" /></div>
           <p className="font-semibold text-slate-700">{t("Belum ada divisi")}</p>
-          <p className="text-xs text-slate-400 mt-1">{t("Tambahkan divisi pertama, mis. IT, Kitchen, atau Engineering.")}</p>
+          <p className="text-xs text-slate-400">{t("Tambahkan divisi pertama, mis. IT, General Affairs, HR, atau Finance.")}</p>
+          {isSuperAdmin && (
+            <button
+              onClick={() => open({ kind: "presets" })}
+              className="mt-2 inline-block bg-indigo-600 text-white font-semibold px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 transition"
+            >{t("Gunakan Template Divisi Kantor")}</button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -221,7 +262,7 @@ export default function DivisionsPage() {
         <Dialog label={t("Konfirmasi tindakan")} onClose={() => setModal(null)}>
           <form
             onSubmit={submit}
-            className="w-full max-w-md rounded-2xl shadow-xl p-6 space-y-4 border border-white/20"
+            className={`w-full ${isPresets ? "max-w-xl" : "max-w-md"} max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl p-6 space-y-4 border border-white/20`}
             style={{ backdropFilter: "blur(8px)", backgroundColor: "rgba(255, 255, 255, 0.95)" }}
           >
             <h3 className="text-lg font-bold text-slate-900">
@@ -229,9 +270,51 @@ export default function DivisionsPage() {
               {modal.kind === "category" && (modal.category ? t("Ubah Kategori") : t("Tambah Kategori"))}
               {modal.kind === "delete-division" && t("Hapus divisi \"{0}\"?", [modal.division.name])}
               {modal.kind === "delete-category" && t("Hapus kategori \"{0}\"?", [modal.category.name])}
+              {isPresets && t("Template Divisi Perkantoran")}
             </h3>
 
-            {!isDelete && (
+            {isPresets && (
+              <div className="space-y-3">
+                <p className="text-sm text-slate-500">
+                  {t("Pilih divisi perkantoran yang ingin dibuat beserta kategori aset standarnya. Divisi atau kategori yang sudah ada tidak akan ditimpa.")}
+                </p>
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                  {OFFICE_DIVISION_PRESETS.map((preset) => {
+                    const checked = selectedPresets.includes(preset.key);
+                    const exists = existingDivisionNames.has(preset.name.toLowerCase());
+                    return (
+                      <label
+                        key={preset.key}
+                        className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all duration-200 ease-in-out ${
+                          checked ? "border-indigo-300 bg-indigo-50/40" : "border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => togglePreset(preset.key)}
+                          className="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/20"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-sm text-slate-900">{preset.name}</span>
+                            {exists && (
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                {t("Sudah ada")}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-500 mt-0.5">{preset.description}</p>
+                          <p className="text-[11px] text-slate-400 mt-1">{preset.categories.join(" · ")}</p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {!isDelete && !isPresets && (
               <div>
                 <label htmlFor="divisions-page-field-1" className={labelClass}>{t("Nama")}</label>
                 <input id="divisions-page-field-1" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} className={inputClass} autoFocus />
@@ -253,11 +336,11 @@ export default function DivisionsPage() {
               <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-lg text-sm hover:bg-slate-200 transition-all duration-200 ease-in-out">{t("Batal")}</button>
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || (isPresets && selectedPresets.length === 0)}
                 className={`flex-1 inline-flex items-center justify-center gap-2 text-white font-semibold py-2.5 rounded-lg text-sm active:scale-[0.98] transition-all duration-200 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed ${isDelete ? "bg-rose-600 hover:bg-rose-700" : "bg-indigo-600 hover:bg-indigo-700"}`}
               >
                 {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                {isDelete ? t("Hapus") : t("Simpan")}
+                {isDelete ? t("Hapus") : isPresets ? t("Terapkan Template") : t("Simpan")}
               </button>
             </div>
           </form>

@@ -19,7 +19,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Aset", href: "/assets", icon: "box" },
   { label: "Insiden", href: "/incidents", icon: "tool" },
   { label: "Mutasi Aset", href: "/transfers", icon: "transfer" },
-  { label: "Cabang", href: "/branches", icon: "building" },
+  { label: "Kantor", href: "/branches", icon: "building" },
   { label: "Laporan", href: "/reports", icon: "chart" },
 ];
 
@@ -75,15 +75,15 @@ export default function Sidebar({ user, isMobile, mobileOpen, onClose }: Sidebar
         ? DIVISION_ADMIN_NAV_ITEMS
         : [];
 
-  // Divisi & outlet selalu terlihat agar pengguna sadar cakupan data yang
-  // sedang dilihatnya — angka aset antar divisi/outlet mudah tertukar.
+  // Divisi & kantor selalu terlihat agar pengguna sadar cakupan data yang
+  // sedang dilihatnya — angka aset antar divisi/kantor mudah tertukar.
   const branchLabel = !user
     ? ""
     : user.role === "SUPER_ADMIN"
-      ? t("Semua Outlet")
+      ? t("Semua Kantor")
       : user.branches.length === 1
         ? user.branches[0].name
-        : t("{0} outlet", [user.branches.length]);
+        : t("{0} kantor", [user.branches.length]);
   const scopeLine = user ? `${divisionScopeLabel(user, locale)} · ${branchLabel}` : "";
 
   return (

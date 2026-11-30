@@ -5,6 +5,8 @@ import {
   isAdminRole,
   parsePagination,
   EDITABLE_ASSET_STATUSES,
+  normalizeAssetCode,
+  normalizeOptionalText,
 } from "@/lib/utils";
 import { effectiveBranchFilter, effectiveDivisionFilter } from "@/lib/scope";
 import { requireUserScope } from "@/lib/auth";
@@ -47,9 +49,12 @@ export async function GET(request: NextRequest) {
     if (search) {
       where.OR = [
         { name: { contains: search, mode: "insensitive" } },
+        { assetCode: { contains: search, mode: "insensitive" } },
         { serialNumber: { contains: search, mode: "insensitive" } },
         { brand: { contains: search, mode: "insensitive" } },
         { model: { contains: search, mode: "insensitive" } },
+        { assignedTo: { contains: search, mode: "insensitive" } },
+        { roomLocation: { contains: search, mode: "insensitive" } },
       ];
     }
 
@@ -119,6 +124,19 @@ export async function POST(request: NextRequest) {
       notes,
     } = body;
 
+    const assetCode = normalizeAssetCode(body.assetCode);
+    if (assetCode === false) {
+      return errorResponse("Kode aset maksimal 40 karakter", "Validasi gagal", 400);
+    }
+    const assignedTo = normalizeOptionalText(body.assignedTo, 120);
+    if (assignedTo === false) {
+      return errorResponse("Nama penanggung jawab maksimal 120 karakter", "Validasi gagal", 400);
+    }
+    const roomLocation = normalizeOptionalText(body.roomLocation, 120);
+    if (roomLocation === false) {
+      return errorResponse("Lokasi ruangan/lantai maksimal 120 karakter", "Validasi gagal", 400);
+    }
+
     // Divisi: admin divisi selalu divisinya sendiri — nilai berbeda DITOLAK
     // (bukan diam-diam ditimpa) agar salah pilih terlihat jelas.
     const divisionId: string | undefined = scope.divisionId
@@ -128,19 +146,19 @@ export async function POST(request: NextRequest) {
       return errorResponse("Anda hanya dapat menambahkan aset di divisi Anda sendiri.", "Akses ditolak", 403);
     }
 
-    // Outlet: harus salah satu outlet pengguna. Pengguna ber-outlet tunggal
-    // tidak perlu mengirimnya; pemegang beberapa outlet wajib memilih.
+    // Kantor: harus salah satu kantor penugasan pengguna. Pengguna ber-kantor tunggal
+    // tidak perlu mengirimnya; pemegang beberapa kantor wajib memilih.
     let branchId: string | undefined = body.branchId || undefined;
     if (scope.branchIds) {
       if (!branchId && scope.branchIds.length === 1) branchId = scope.branchIds[0];
       if (branchId && !scope.branchIds.includes(branchId)) {
-        return errorResponse("Anda hanya dapat menambahkan aset di outlet Anda sendiri.", "Akses ditolak", 403);
+        return errorResponse("Anda hanya dapat menambahkan aset di kantor Anda sendiri.", "Akses ditolak", 403);
       }
     }
 
     if (!name || !divisionId || !categoryId || !branchId || !status) {
       return errorResponse(
-        "Nama, divisi, kategori, outlet, dan kondisi stok awal wajib diisi",
+        "Nama, divisi, kategori, kantor, dan kondisi stok awal wajib diisi",
         "Validasi gagal",
         400
       );
@@ -159,7 +177,7 @@ export async function POST(request: NextRequest) {
 
     const branch = await db.branch.findUnique({ where: { id: branchId }, select: { id: true } });
     if (!branch) {
-      return errorResponse("Cabang tidak ditemukan", "Validasi gagal", 400);
+      return errorResponse("Kantor tidak ditemukan", "Validasi gagal", 400);
     }
 
     // Validasi status awal — cegah aset dibuat langsung dalam status BAP/BAP_PENDING
@@ -188,6 +206,20 @@ export async function POST(request: NextRequest) {
       return errorResponse("Stok awal harus berupa angka minimal 1", "Validasi gagal", 400);
     }
 
+    if (assetCode) {
+      const existingCode = await db.asset.findFirst({
+        where: { assetCode },
+        select: { id: true },
+      });
+      if (existingCode) {
+        return errorResponse(
+          `Kode aset "${assetCode}" sudah digunakan di organisasi ini`,
+          "Validasi gagal",
+          400
+        );
+      }
+    }
+
     if (serialNumber) {
       const existing = await db.asset.findFirst({
         where: { serialNumber, categoryId },
@@ -208,10 +240,13 @@ export async function POST(request: NextRequest) {
         divisionId,
         categoryId,
         branchId,
+        assetCode,
         name,
         serialNumber: serialNumber || null,
         brand: brand || null,
         model: model || null,
+        assignedTo,
+        roomLocation,
         specs: specs || null,
         purchaseDate: purchaseDate ? new Date(purchaseDate) : null,
         warrantyDate: warrantyDate ? new Date(warrantyDate) : null,
@@ -232,14 +267,14 @@ export async function POST(request: NextRequest) {
       ctx,
       "CREATE_ASSET",
       `Menambahkan aset baru: "${asset.name}" (ID: ${asset.id}, Divisi: ${asset.division.name}, ` +
-        `Kategori: ${asset.category.name}, Outlet: ${asset.branch.name}, Stok awal: ${asset.quantity} pcs ${status})`,
+        `Kategori: ${asset.category.name}, Kantor: ${asset.branch.name}, Stok awal: ${asset.quantity} pcs ${status})`,
       request
     );
 
     return successResponse(asset, "Aset berhasil ditambahkan", 201);
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return errorResponse("Serial number sudah terdaftar untuk kategori ini", "Validasi gagal", 400);
+      return errorResponse("Kode aset atau serial number sudah terdaftar", "Validasi gagal", 400);
     }
     console.error("Create asset error:", error);
     return errorResponse("Terjadi kesalahan server", "Gagal menambah aset", 500);

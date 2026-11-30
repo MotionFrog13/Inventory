@@ -11,15 +11,15 @@ import {
 
 export async function run() {
   // TC-INC-01 — resolusi dengan status BROKEN tersimpan dan diterapkan ke aset.
-  // asset-cctv-bogor berstatus ACTIVE tanpa insiden, jadi transisi ACTIVE →
+  // asset-server-dell-jkt berstatus ACTIVE tanpa insiden, jadi transisi ACTIVE →
   // BROKEN benar-benar teruji; aset dikembalikan ke ACTIVE di akhir agar suite
   // dapat diulang tanpa seed ulang.
-  const cctvId = "asset-cctv-bogor";
+  const serverId = "asset-server-dell-jkt";
   try {
     const createRes = await fetch(`${BASE_URL}/api/incidents`, {
       method: "POST",
       headers: jsonHeaders("ADMIN_IT"),
-      body: JSON.stringify({ assetId: cctvId, description: "TC-INC-01 kerusakan uji coba" }),
+      body: JSON.stringify({ assetId: serverId, description: "TC-INC-01 kerusakan uji coba" }),
     });
     const incidentId = (await safeJson(createRes))?.data?.id;
     if (!incidentId) throw new Error(`No incident ID returned (status ${createRes.status}).`);
@@ -34,7 +34,7 @@ export async function run() {
       }),
     });
     const resolveData = await safeJson(resolveRes);
-    const assetStatus = (await readAsset(cctvId))?.status;
+    const assetStatus = (await readAsset(serverId))?.status;
 
     const passed = resolveRes.status === 200 && !!resolveData?.data?.resolvedAt && assetStatus === "BROKEN";
     recordResult(
@@ -56,7 +56,7 @@ export async function run() {
     recordResult("INC-01", "Resolving an incident with assetStatus BROKEN persists and updates the asset", false, message);
   } finally {
     // Unit tunggal tanpa reservasi boleh diset status manual (CLAUDE.md §3).
-    await fetch(`${BASE_URL}/api/assets/${cctvId}`, {
+    await fetch(`${BASE_URL}/api/assets/${serverId}`, {
       method: "PUT",
       headers: jsonHeaders("ADMIN_IT"),
       body: JSON.stringify({ status: "ACTIVE" }),
@@ -64,9 +64,9 @@ export async function run() {
   }
 
   // TC-INC-02 — staf tidak boleh menyetujui pengajuan penyelesaian insiden.
-  // Memakai insiden nyata di cakupan STAFF_IT (IT, Bogor): ID fiktif hanya
+  // Memakai insiden nyata di cakupan STAFF_IT (IT, Jakarta): ID fiktif hanya
   // membuktikan 404 dari pengecekan keberadaan, bukan pengecekan peran.
-  const pcIncidentId = "incident-pc-bogor";
+  const pcIncidentId = "incident-pc-jkt";
   try {
     const snapshot = () =>
       qaDb().incident.findUnique({
@@ -96,13 +96,13 @@ export async function run() {
     recordResult("INC-02", "Staff (STAFF_IT) cannot approve an incident resolution", false, message);
   }
 
-  // TC-BR-05 — melaporkan insiden atas aset outlet lain ditolak 403
+  // TC-BR-05 — melaporkan insiden atas aset kantor lain ditolak 403
   try {
     const res = await fetch(`${BASE_URL}/api/incidents`, {
       method: "POST",
-      headers: jsonHeaders("ADMIN_IT_JAKARTA"),
+      headers: jsonHeaders("ADMIN_IT_BANDUNG"),
       body: JSON.stringify({
-        assetId: "asset-laptop-dell-bogor",
+        assetId: "asset-laptop-dell-jkt",
         description: "QA cross-branch incident",
         quantity: 1,
       }),
@@ -112,20 +112,20 @@ export async function run() {
     const passed = res.status === 403;
     recordResult(
       "BR-05",
-      "Reporting an incident on another outlet's asset returns 403",
+      "Reporting an incident on another office's asset returns 403",
       passed,
       passed ? "403 ditolak" : `Status: ${res.status}, error: ${data?.error ?? "-"}`
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    recordResult("BR-05", "Reporting an incident on another outlet's asset returns 403", false, message);
+    recordResult("BR-05", "Reporting an incident on another office's asset returns 403", false, message);
   }
 
   // ═══════════════════════════════════════════════════════════════════
   // Stok per kondisi (CLAUDE.md §6.F) — memakai aset seed ber-stok massal
   // "Kabel LAN Cat6 3m" (50 pcs, divisi IT) agar ADMIN_IT berwenang penuh.
   // ═══════════════════════════════════════════════════════════════════
-  const stockAssetId = "asset-kabel-lan-bogor";
+  const stockAssetId = "asset-kabel-lan-jkt";
 
   // TC-STOCK-01 / TC-STOCK-02 — kerusakan sebagian tidak menonaktifkan item
   let stockIncidentId: string | null = null;

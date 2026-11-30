@@ -91,14 +91,14 @@ export default function LoginForm({ mode }: { mode: AppMode }) {
         <div className="login-story-content">
           <p className="!mb-5 !mt-0 !text-xs font-semibold uppercase tracking-[0.18em] !text-indigo-300">{t("Inventaris yang lebih teratur")}</p>
           <h2>{t("Semua aset.")}<br />{t("Satu tempat")}<br /><span className="text-indigo-300">{t("yang terhubung.")}</span></h2>
-          <p>{t("Pantau kondisi aset, tindak lanjuti insiden, dan kelola perpindahan antar-outlet dengan alur yang jelas.")}</p>
+          <p>{t("Pantau kondisi aset kantor, tindak lanjuti insiden, dan kelola perpindahan antar-lokasi dengan alur yang jelas.")}</p>
           <div className="login-features">
             <span><UiIcon name="box" size={18} />{t("Stok dan kondisi aset mudah dipantau")}</span>
             <span><UiIcon name="transfer" size={18} />{t("Riwayat perpindahan tercatat dengan rapi")}</span>
             <span><UiIcon name="shield" size={18} />{t("Akses sesuai organisasi dan penugasan")}</span>
           </div>
         </div>
-        <p className="login-story-footer">{t("Dirancang untuk tim lintas divisi dan outlet.")}</p>
+        <p className="login-story-footer">{t("Dirancang untuk perkantoran multi-divisi dan lintas lokasi.")}</p>
       </section>
       <section className="login-form-area" aria-labelledby="login-heading">
         <div className="login-card">

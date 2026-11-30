@@ -10,11 +10,11 @@ Aplikasi ini **multi-tenant**: satu instalasi dapat melayani banyak organisasi (
 
 ---
 
-## 2. Pemisahan Data (Organisasi × Divisi × Outlet) - PENTING
+## 2. Pemisahan Data (Organisasi × Divisi × Kantor) - PENTING
 Setiap akses data dibatasi pada **TIGA sumbu yang berlaku bersamaan**:
 1. **Organisasi (tenant)** — setiap baris milik satu `Organization`. Ditegakkan oleh client Prisma terikat organisasi `tenantDb(organizationId)` (`src/lib/tenant-db.ts`) **dan** FK komposit `(organizationId, …)` di database.
-2. **Divisi** — `User.divisionId` (divisi dibuat Super Admin; mis. IT, Kitchen, Engineering).
-3. **Outlet** — outlet penugasan pengguna lewat tabel `UserBranch` (satu pengguna boleh punya **beberapa** outlet).
+2. **Divisi** — `User.divisionId` (divisi dibuat Super Admin atau lewat template divisi perkantoran; mis. IT, General Affairs, Facility & Engineering, HR & People, Finance & Accounting, Marketing & Creative).
+3. **Kantor** — kantor penugasan pengguna lewat tabel `UserBranch` (satu pengguna boleh punya **beberapa** kantor).
 
 Sumbu divisi & outlet diturunkan `resolveScope()` (`src/lib/scope.ts`) yang menjadi **sumber kebenaran tunggal**. Jangan menghitung filter divisi/outlet secara manual di route baru.
 
@@ -114,7 +114,7 @@ Guard satu aset memakai `assetAccessDenied(scope, asset)`, yang memeriksa divisi
 - **Category**: ID, DivisionId, Name (unik per divisi).
 - **Branch**: ID, Name (unik per organisasi), Location.
 - **User**: ID, Username (unik per organisasi), Email (opsional, unik global; wajib `SUPER_ADMIN`), Role (`SUPER_ADMIN`, `DIVISION_ADMIN`, `DIVISION_STAFF`), DivisionId (nullable), outlet lewat **UserBranch** (UserId, BranchId).
-- **Asset**: ID, Name, DivisionId, CategoryId, BranchId, SerialNumber (unik per kategori), Status (ACTIVE, BROKEN, REPAIR, RETIRED, BAP_PENDING, BAP), **Stok**: Quantity (total) + ActiveQty + BrokenQty + RepairQty + RetiredQty + ReservedQty.
+- **Asset**: ID, AssetCode (kode aset unik per organisasi, opsional), Name, DivisionId, CategoryId, BranchId, SerialNumber (unik per kategori), AssignedTo (pemegang/penanggung jawab), RoomLocation (ruangan/lantai), Status (ACTIVE, BROKEN, REPAIR, RETIRED, BAP_PENDING, BAP), **Stok**: Quantity (total) + ActiveQty + BrokenQty + RepairQty + RetiredQty + ReservedQty.
 - **Bap**: ID, AssetId, Quantity, SourceCondition (ACTIVE|BROKEN|REPAIR|RETIRED), FileUrl (`/uploads/bap/YYYY/MM/<uuid>.(pdf|webp)`; berkasnya di `UPLOAD_DIR`, bukan `public/`), Status (PENDING, APPROVED, REJECTED).
 - **Transfer**: ID, AssetId, FromBranchId, ToBranchId, Status (PENDING, APPROVED, REJECTED).
 - **Incident**: ID, AssetId, **Quantity (jumlah pcs rusak)**, Description, Solution, ResolveStatus.

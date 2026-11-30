@@ -72,37 +72,37 @@ test("canViewTransfer & canApproveTransfer", () => {
   assert.equal(canApproveTransfer(superScope, incoming), true);
 });
 
-test("assetAccessError membedakan divisi dan outlet", () => {
+test("assetAccessError membedakan divisi dan kantor", () => {
   assert.equal(assetAccessError(adminScope, { divisionId: "div-it", branchId: "br-a" }), null);
   assert.equal(
-    assetAccessError(adminScope, { divisionId: "div-kitchen", branchId: "br-a" })?.error,
+    assetAccessError(adminScope, { divisionId: "div-ga", branchId: "br-a" })?.error,
     "Unauthorized cross-division access detected."
   );
   assert.equal(
     assetAccessError(adminScope, { divisionId: "div-it", branchId: "br-x" })?.error,
     "Unauthorized cross-branch access detected."
   );
-  assert.equal(assetAccessError(superScope, { divisionId: "div-kitchen", branchId: "br-x" }), null);
+  assert.equal(assetAccessError(superScope, { divisionId: "div-ga", branchId: "br-x" }), null);
 });
 
 test("effectiveBranchFilter tidak pernah memperluas akses", () => {
   assert.deepEqual(effectiveBranchFilter(adminScope, "br-b"), ["br-b"]);
-  assert.deepEqual(effectiveBranchFilter(adminScope, "br-x"), ["br-a", "br-b"]); // outlet asing diabaikan
+  assert.deepEqual(effectiveBranchFilter(adminScope, "br-x"), ["br-a", "br-b"]); // kantor asing diabaikan
   assert.deepEqual(effectiveBranchFilter(adminScope, null), ["br-a", "br-b"]);
   assert.deepEqual(effectiveBranchFilter(superScope, "br-x"), ["br-x"]);
   assert.equal(effectiveBranchFilter(superScope, null), undefined);
 });
 
 test("effectiveDivisionFilter hanya dihormati untuk SUPER_ADMIN", () => {
-  assert.equal(effectiveDivisionFilter(adminScope, "div-kitchen"), "div-it");
-  assert.equal(effectiveDivisionFilter(superScope, "div-kitchen"), "div-kitchen");
+  assert.equal(effectiveDivisionFilter(adminScope, "div-ga"), "div-it");
+  assert.equal(effectiveDivisionFilter(superScope, "div-ga"), "div-ga");
   assert.equal(effectiveDivisionFilter(superScope, ""), undefined);
 });
 
 test("canManageCategories: SUPER_ADMIN, atau DIVISION_ADMIN divisinya sendiri", () => {
-  assert.equal(canManageCategories("SUPER_ADMIN", superScope, "div-kitchen"), true);
+  assert.equal(canManageCategories("SUPER_ADMIN", superScope, "div-ga"), true);
   assert.equal(canManageCategories("DIVISION_ADMIN", adminScope, "div-it"), true);
-  assert.equal(canManageCategories("DIVISION_ADMIN", adminScope, "div-kitchen"), false);
+  assert.equal(canManageCategories("DIVISION_ADMIN", adminScope, "div-ga"), false);
   const staffScope = { ...adminScope };
   assert.equal(canManageCategories("DIVISION_STAFF", staffScope, "div-it"), false);
 });

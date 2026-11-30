@@ -30,7 +30,7 @@ model Organization {
   updatedAt    DateTime      @updatedAt
 }
 
-// Divisi (dikelola Super Admin) — mis. IT, Kitchen, Engineering
+// Divisi (dikelola Super Admin) — mis. IT, General Affairs, HR, Finance, Marketing, Facility
 model Division {
   id             String       @id @default(cuid())
   organizationId String
@@ -63,13 +63,13 @@ model Category {
   @@unique([divisionId, name])
 }
 
-// Cabang / outlet
+// Kantor / lokasi kerja (pusat & cabang)
 model Branch {
   id             String       @id @default(cuid())
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])
-  name           String // Contoh: "Bogor (Pusat)"
-  location       String // Alamat lengkap cabang
+  name           String // Contoh: "Kantor Pusat Jakarta"
+  location       String // Alamat lengkap kantor
   mapUrl         String? // URL Google Maps Embed
   assets         Asset[]
   userBranches   UserBranch[]
@@ -82,20 +82,23 @@ model Branch {
   @@unique([organizationId, name])
 }
 
-// Perangkat / Aset — satu baris = satu item ber-stok (mis. 100 pcs sumpit)
+// Perangkat / Aset — satu baris = satu item ber-stok (mis. 50 pcs kabel LAN atau 1 unit laptop)
 model Asset {
   id             String      @id @default(cuid())
   organizationId String
   divisionId     String // Divisi pemilik — tidak dapat diubah setelah dibuat
   categoryId     String // Kategori di divisi yang sama (dijamin FK komposit)
-  branchId       String // Lokasi aset saat ini
+  branchId       String // Lokasi kantor aset saat ini
   division       Division    @relation(fields: [organizationId, divisionId], references: [organizationId, id])
   category       Category    @relation(fields: [divisionId, categoryId], references: [divisionId, id])
   branch         Branch      @relation(fields: [organizationId, branchId], references: [organizationId, id])
-  name           String // Contoh: "Laptop Dell Latitude 3420"
+  assetCode      String? // Kode inventaris / Asset Tag kantor (unik per organisasi)
+  name           String // Contoh: "Laptop Dell Latitude 5440"
   serialNumber   String? // Unik per kategori
   brand          String?
   model          String?
+  assignedTo     String? // Penanggung jawab / pemegang aset (karyawan atau tim)
+  roomLocation   String? // Lantai / ruangan / area kerja di dalam kantor
   specs          String?
   purchaseDate   DateTime?
   warrantyDate   DateTime? // Tanggal garansi berakhir
@@ -119,6 +122,7 @@ model Asset {
   updatedAt      DateTime    @updatedAt
 
   @@unique([organizationId, id])
+  @@unique([organizationId, assetCode]) // Kode inventaris unik per organisasi; NULL boleh berulang
   @@unique([categoryId, serialNumber]) // cadangan validasi aplikasi; NULL boleh berulang
   @@index([organizationId, divisionId, branchId])
   @@index([branchId])
@@ -190,7 +194,7 @@ model MdmCommand {
   @@index([mdmDeviceId])
 }
 
-// Mutasi / Transfer antar cabang (persetujuan hanya oleh outlet asal)
+// Mutasi / Transfer antar kantor (persetujuan hanya oleh kantor asal)
 model Transfer {
   id             String         @id @default(cuid())
   organizationId String
@@ -252,7 +256,7 @@ model User {
   // divisinya terhapus.
   divisionId         String?
   division           Division?     @relation(fields: [divisionId], references: [id], onDelete: Restrict)
-  branches           UserBranch[] // outlet penugasan; kosong hanya untuk SUPER_ADMIN
+  branches           UserBranch[] // kantor penugasan; kosong hanya untuk SUPER_ADMIN
   bapsRequested      Bap[]         @relation("BapRequestedBy")
   bapsApproved       Bap[]         @relation("BapApprovedBy")
   transfersRequested Transfer[]    @relation("TransferRequestedBy")
@@ -265,7 +269,7 @@ model User {
   @@index([divisionId])
 }
 
-// Penugasan pengguna ke satu atau beberapa outlet
+// Penugasan pengguna ke satu atau beberapa kantor
 model UserBranch {
   organizationId String
   userId         String

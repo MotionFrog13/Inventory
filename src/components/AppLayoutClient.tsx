@@ -29,7 +29,7 @@ function UnassignedNotice() {
       <div className="max-w-md w-full bg-white border border-slate-200/80 rounded-2xl shadow-sm p-8 text-center">
         <div className="text-5xl mb-3">🔒</div>
         <h1 className="text-xl font-bold text-slate-900">{t("Akses Ditolak")}</h1>
-        <p className="text-sm text-slate-500 mt-2 leading-relaxed">{t("Akun Anda belum ditugaskan ke divisi dan outlet. Hubungi Super Admin.")}</p>
+        <p className="text-sm text-slate-500 mt-2 leading-relaxed">{t("Akun Anda belum ditugaskan ke divisi dan kantor. Hubungi Super Admin.")}</p>
         <button
           onClick={logout}
           disabled={loading}

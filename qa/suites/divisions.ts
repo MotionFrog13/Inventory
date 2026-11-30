@@ -22,15 +22,15 @@ export async function run() {
     const id = createdBody?.data?.id;
     const renamed = await fetch(`${BASE_URL}/api/categories/${id}`, { method: "PUT", headers: jsonHeaders("ADMIN_IT"), body: JSON.stringify({ name: `${name} 2` }) });
     const removed = await fetch(`${BASE_URL}/api/categories/${id}`, { method: "DELETE", headers: headersFor("ADMIN_IT") });
-    const foreignCreate = await fetch(`${BASE_URL}/api/divisions/div-kitchen/categories`, { method: "POST", headers: jsonHeaders("ADMIN_IT"), body: JSON.stringify({ name }) });
-    const foreignRename = await fetch(`${BASE_URL}/api/categories/cat-kitchen-oven`, { method: "PUT", headers: jsonHeaders("ADMIN_IT"), body: JSON.stringify({ name: "Oven Dibajak" }) });
+    const foreignCreate = await fetch(`${BASE_URL}/api/divisions/div-ga/categories`, { method: "POST", headers: jsonHeaders("ADMIN_IT"), body: JSON.stringify({ name }) });
+    const foreignRename = await fetch(`${BASE_URL}/api/categories/cat-ga-meja`, { method: "PUT", headers: jsonHeaders("ADMIN_IT"), body: JSON.stringify({ name: "Meja Dibajak" }) });
     const staffCreate = await fetch(`${BASE_URL}/api/divisions/div-it/categories`, { method: "POST", headers: jsonHeaders("STAFF_IT"), body: JSON.stringify({ name }) });
     const passed =
       created.status === 201 && renamed.status === 200 && removed.status === 200 &&
       foreignCreate.status === 403 && foreignRename.status === 403 && staffCreate.status === 403;
     return {
       passed,
-      notes: `create=${created.status} rename=${renamed.status} delete=${removed.status} kitchenCreate=${foreignCreate.status} kitchenRename=${foreignRename.status} staff=${staffCreate.status}`,
+      notes: `create=${created.status} rename=${renamed.status} delete=${removed.status} gaCreate=${foreignCreate.status} gaRename=${foreignRename.status} staff=${staffCreate.status}`,
     };
   });
 
@@ -41,5 +41,45 @@ export async function run() {
     const emptyDelete = await fetch(`${BASE_URL}/api/divisions/${empty?.data?.id}`, { method: "DELETE", headers: headersFor("SUPER_ADMIN") });
     const passed = division.status === 409 && category.status === 409 && emptyDelete.status === 200;
     return { passed, notes: `divisi=${division.status} kategori=${category.status} divisiKosong=${emptyDelete.status}` };
+  });
+
+  await runTest("DIV-05", "Template divisi perkantoran hanya Super Admin dan bersifat idempoten", async () => {
+    const denied = await fetch(`${BASE_URL}/api/divisions/presets`, {
+      method: "POST",
+      headers: jsonHeaders("ADMIN_IT"),
+      body: JSON.stringify({ presetKeys: ["operations"] }),
+    });
+    const first = await fetch(`${BASE_URL}/api/divisions/presets`, {
+      method: "POST",
+      headers: jsonHeaders("SUPER_ADMIN"),
+      body: JSON.stringify({ presetKeys: ["operations"] }),
+    });
+    const firstBody = await safeJson(first);
+    const second = await fetch(`${BASE_URL}/api/divisions/presets`, {
+      method: "POST",
+      headers: jsonHeaders("SUPER_ADMIN"),
+      body: JSON.stringify({ presetKeys: ["operations"] }),
+    });
+    const secondBody = await safeJson(second);
+
+    // Bersihkan divisi template Operations & Legal agar seed demo tetap bersih untuk run berikutnya
+    const list = await safeJson(await fetch(`${BASE_URL}/api/divisions`, { headers: headersFor("SUPER_ADMIN") }));
+    const createdDiv = (list?.data ?? []).find((d: { name: string; id: string }) => d.name === "Operations & Legal");
+    if (createdDiv) {
+      await fetch(`${BASE_URL}/api/divisions/${createdDiv.id}`, { method: "DELETE", headers: headersFor("SUPER_ADMIN") });
+    }
+
+    const passed =
+      denied.status === 403 &&
+      first.status === 201 &&
+      firstBody?.data?.createdDivisions === 1 &&
+      firstBody?.data?.createdCategories === 3 &&
+      second.status === 201 &&
+      secondBody?.data?.createdDivisions === 0 &&
+      secondBody?.data?.createdCategories === 0;
+    return {
+      passed,
+      notes: `denied=${denied.status} first=${first.status}(${firstBody?.data?.createdDivisions}d/${firstBody?.data?.createdCategories}c) second=${second.status}(${secondBody?.data?.createdDivisions}d/${secondBody?.data?.createdCategories}c)`,
+    };
   });
 }

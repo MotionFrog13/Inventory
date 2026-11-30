@@ -100,9 +100,12 @@ async function AssetListContent({
   if (searchParams.search) {
     where.OR = [
       { name: { contains: searchParams.search, mode: "insensitive" } },
+      { assetCode: { contains: searchParams.search, mode: "insensitive" } },
       { serialNumber: { contains: searchParams.search, mode: "insensitive" } },
       { brand: { contains: searchParams.search, mode: "insensitive" } },
       { model: { contains: searchParams.search, mode: "insensitive" } },
+      { assignedTo: { contains: searchParams.search, mode: "insensitive" } },
+      { roomLocation: { contains: searchParams.search, mode: "insensitive" } },
     ];
   }
 
@@ -171,7 +174,7 @@ async function AssetListContent({
               type="text"
               name="search"
               defaultValue={searchParams.search || ""}
-              placeholder={t("Nama, serial, brand, model...")}
+              placeholder={t("Nama, kode aset, serial, pemegang, ruangan...")}
               className={`${selectClass} placeholder:text-slate-400`}
             />
           </div>
@@ -189,18 +192,18 @@ async function AssetListContent({
             </div>
           )}
 
-          {/* Filter Cabang — pengguna ber-outlet tunggal melihat outletnya sebagai
+          {/* Filter Kantor — pengguna ber-kantor tunggal melihat kantornya sebagai
               keterangan mati agar jelas bahwa cakupannya memang terkunci. */}
           <div className="min-w-[160px]">
-            <label className={labelClass}>{t("Cabang")}</label>
+            <label className={labelClass}>{t("Kantor")}</label>
             {lockedBranch ? (
               <div className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-500 bg-slate-100 flex items-center gap-1.5 cursor-not-allowed">
                 <span><UiIcon name="building" className="inline-block align-middle" /></span>
                 <span className="truncate">{lockedBranch.name}</span>
               </div>
             ) : (
-              <select aria-label={t("Cabang")} name="branchId" defaultValue={searchParams.branchId || ""} className={selectClass}>
-                <option value="">{isSuperAdmin ? t("Semua Cabang") : t("Semua Outlet Saya")}</option>
+              <select aria-label={t("Kantor")} name="branchId" defaultValue={searchParams.branchId || ""} className={selectClass}>
+                <option value="">{isSuperAdmin ? t("Semua Kantor") : t("Semua Kantor Saya")}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
@@ -309,12 +312,11 @@ async function AssetListContent({
                 <tr className="bg-slate-50 border-b border-slate-200">
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Nama Perangkat")}</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Kategori")}</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Serial Number</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Cabang")}</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Pemegang")}</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Kantor & Ruangan")}</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Stok (Aktif / Total)")}</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Garansi Hingga")}</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Terdaftar")}</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("Insiden")}</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">{t("Aksi")}</th>
                 </tr>
@@ -331,15 +333,26 @@ async function AssetListContent({
                         <Link href={`/assets/${asset.id}`} className="hover:text-indigo-600 hover:underline">
                           {asset.name}
                         </Link>
-                        {asset.brand && <span className="block text-xs text-slate-400 mt-0.5">{asset.brand} {asset.model}</span>}
+                        <span className="block text-xs text-slate-400 mt-0.5">
+                          {asset.assetCode && <span className="font-mono text-indigo-600/90 font-semibold mr-1.5">{asset.assetCode}</span>}
+                          {asset.brand ? `${asset.brand}${asset.model ? ` ${asset.model}` : ""}` : ""}
+                          {!asset.assetCode && !asset.brand && asset.serialNumber ? <span className="font-mono">#{asset.serialNumber}</span> : null}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-slate-600">
                         {asset.category.name}
                         {/* Nama divisi hanya relevan saat melihat lintas divisi */}
                         {isSuperAdmin && <span className="block text-xs text-slate-400 mt-0.5">{asset.division.name}</span>}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-500">{asset.serialNumber || <span className="text-slate-300">—</span>}</td>
-                      <td className="px-4 py-3 text-slate-600">{asset.branch.name}</td>
+                      <td className="px-4 py-3 text-slate-600 text-xs">
+                        {asset.assignedTo || <span className="text-slate-300">—</span>}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        <span>{asset.branch.name}</span>
+                        {asset.roomLocation && (
+                          <span className="block text-xs text-slate-400 mt-0.5">{asset.roomLocation}</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <span className={`status-badge status-badge-sm ${ASSET_STATUS_COLORS[asset.status] || STATUS_COLOR_FALLBACK}`}>
                           {t(ASSET_STATUS_LABELS[asset.status] || asset.status)}
@@ -361,7 +374,6 @@ async function AssetListContent({
                           <span className="text-slate-300">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-500">{formatDate(asset.createdAt, locale)}</td>
                       <td className="px-4 py-3">
                         {asset._count.incidents > 0 ? (
                           <span className="text-xs font-semibold bg-red-50 text-red-700 border border-red-100 px-2 py-0.5 rounded-full">

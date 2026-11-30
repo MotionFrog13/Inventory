@@ -81,7 +81,7 @@ export default async function AssetDetailPage({
       <AccessDenied
         message={
           accessError.error === "Unauthorized cross-branch access detected."
-            ? t("Aset ini berada di outlet lain dan tidak dapat diakses.")
+            ? t("Aset ini berada di kantor lain dan tidak dapat diakses.")
             : t("Aset ini berada di luar cakupan divisi Anda.")
         }
         backHref="/assets"
@@ -128,6 +128,7 @@ export default async function AssetDetailPage({
             </span>
           </div>
           <p className="text-slate-500 mt-1">
+            {asset.assetCode && <span className="font-mono font-semibold text-indigo-600 mr-1.5">{asset.assetCode}</span>}
             {asset.category.name}
             <span className="text-slate-400"> · {asset.division.name}</span>
             {asset.brand && ` · ${asset.brand}`}
@@ -161,18 +162,21 @@ export default async function AssetDetailPage({
         </div>
       )}
 
-      <GuideCard title={t("Kelola aset dari satu halaman")} icon="info">{t("Periksa rincian stok di bawah, lalu pilih tindakan yang diperlukan. Insiden untuk kerusakan, mutasi untuk perpindahan cabang, dan BAP untuk penghapusan stok yang disertai dokumen.")}</GuideCard>
+      <GuideCard title={t("Kelola aset dari satu halaman")} icon="info">{t("Periksa rincian stok di bawah, lalu pilih tindakan yang diperlukan. Insiden untuk kerusakan, mutasi untuk perpindahan kantor, dan BAP untuk penghapusan stok yang disertai dokumen.")}</GuideCard>
 
       {/* Client Component (Tabs, Modal Transfer, Modal Insiden) */}
       <AssetDetailClient
         asset={{
           id: asset.id,
+          assetCode: asset.assetCode,
           name: asset.name,
           divisionName: asset.division.name,
           categoryName: asset.category.name,
           serialNumber: asset.serialNumber,
           brand: asset.brand,
           model: asset.model,
+          assignedTo: asset.assignedTo,
+          roomLocation: asset.roomLocation,
           specs: asset.specs,
           purchaseDate: asset.purchaseDate ? asset.purchaseDate.toISOString() : null,
           warrantyDate: asset.warrantyDate ? asset.warrantyDate.toISOString() : null,

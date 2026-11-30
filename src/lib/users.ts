@@ -43,7 +43,7 @@ export async function assignmentRefsError(
   }
   if (branchIds.length > 0) {
     const found = await db.branch.count({ where: { id: { in: branchIds } } });
-    if (found !== branchIds.length) return "Outlet tidak ditemukan";
+    if (found !== branchIds.length) return "Kantor tidak ditemukan";
   }
   return null;
 }

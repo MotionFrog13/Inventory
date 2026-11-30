@@ -53,12 +53,15 @@ export default function NewAssetPage() {
   const [loading, setLoading] = useState(true);
 
   const [form, setForm] = useState({
+    assetCode: "",
     name: "",
     divisionId: "",
     categoryId: "",
     serialNumber: "",
     brand: "",
     model: "",
+    assignedTo: "",
+    roomLocation: "",
     specs: "",
     purchaseDate: "",
     warrantyDate: "",
@@ -116,9 +119,12 @@ export default function NewAssetPage() {
         ...rest,
         // Divisi hanya dikirim SUPER_ADMIN; admin divisi terkunci di server.
         ...(isSuperAdmin ? { divisionId } : {}),
+        assetCode: form.assetCode || null,
         serialNumber: form.serialNumber || null,
         brand: form.brand || null,
         model: form.model || null,
+        assignedTo: form.assignedTo || null,
+        roomLocation: form.roomLocation || null,
         specs: form.specs || null,
         purchaseDate: form.purchaseDate || null,
         warrantyDate: form.warrantyDate || null,
@@ -227,19 +233,34 @@ export default function NewAssetPage() {
             )}
           </div>
 
-          {/* Nama Perangkat */}
-          <div>
-            <label htmlFor="assets-new-page-field-1" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Nama Aset")}{" "}<span className="text-red-500">*</span>
-            </label>
-            <input id="assets-new-page-field-1"
-              type="text"
-              name="name"
-              value={form.name}
-              onChange={handleChange}
-              required
-              placeholder={t("Contoh: Laptop Dell Latitude 3420 / Chiller GEA 1200L")}
-              className={inputClass}
-            />
+          {/* Nama Perangkat & Kode Aset */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="sm:col-span-2">
+              <label htmlFor="assets-new-page-field-1" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Nama Aset")}{" "}<span className="text-red-500">*</span>
+              </label>
+              <input id="assets-new-page-field-1"
+                type="text"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                required
+                placeholder={t("Contoh: Laptop Dell Latitude 5440 / Proyektor Epson EB-2250U")}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="assets-new-page-field-code" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Kode Aset (Asset Tag)")}</label>
+              <input id="assets-new-page-field-code"
+                type="text"
+                name="assetCode"
+                value={form.assetCode}
+                onChange={handleChange}
+                maxLength={40}
+                placeholder={t("Contoh: INV-IT-001")}
+                className={`${inputClass} font-mono placeholder:font-sans`}
+              />
+              <p className="text-xs text-slate-400 mt-1">{t("Opsional. Unik di organisasi Anda.")}</p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -293,7 +314,7 @@ export default function NewAssetPage() {
                 name="brand"
                 value={form.brand}
                 onChange={handleChange}
-                placeholder={t("Contoh: Dell, GEA, Daikin")}
+                placeholder={t("Contoh: Dell, Lenovo, Epson, Herman Miller")}
                 className={inputClass}
               />
             </div>
@@ -306,7 +327,7 @@ export default function NewAssetPage() {
                 name="model"
                 value={form.model}
                 onChange={handleChange}
-                placeholder={t("Contoh: Latitude 3420, FTKC50")}
+                placeholder={t("Contoh: Latitude 5440, EB-2250U")}
                 className={inputClass}
               />
             </div>
@@ -325,9 +346,9 @@ export default function NewAssetPage() {
               <p className="text-xs text-slate-400 mt-1">{t("Opsional. Jika diisi, harus unik dalam kategori yang sama.")}</p>
             </div>
 
-            {/* Cabang — outlet tunggal terkunci; beberapa outlet dipilih dari penugasan */}
+            {/* Kantor — kantor tunggal terkunci; beberapa kantor dipilih dari penugasan */}
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Lokasi Cabang")}{" "}<span className="text-red-500">*</span>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Lokasi Kantor")}{" "}<span className="text-red-500">*</span>
               </label>
               {lockedBranch ? (
                 <>
@@ -335,22 +356,52 @@ export default function NewAssetPage() {
                     <span><UiIcon name="building" className="inline-block align-middle" /></span>
                     <span className="truncate">{lockedBranch.name}</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">{t("Aset baru otomatis terdaftar di outlet Anda.")}</p>
+                  <p className="text-xs text-slate-400 mt-1">{t("Aset baru otomatis terdaftar di kantor Anda.")}</p>
                 </>
               ) : (
                 <select
-                  name="branchId" aria-label={t("Cabang")}
+                  name="branchId" aria-label={t("Kantor")}
                   value={form.branchId}
                   onChange={handleChange}
                   required
                   className={inputClass}
                 >
-                  <option value="">{t("Pilih Cabang...")}</option>
+                  <option value="">{t("Pilih Kantor...")}</option>
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>{b.name}</option>
                   ))}
                 </select>
               )}
+            </div>
+
+            {/* Penanggung Jawab / Pemegang */}
+            <div>
+              <label htmlFor="assets-new-page-field-pic" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Penanggung Jawab / Pemegang")}</label>
+              <input id="assets-new-page-field-pic"
+                type="text"
+                name="assignedTo"
+                value={form.assignedTo}
+                onChange={handleChange}
+                maxLength={120}
+                placeholder={t("Contoh: Dina Kartika (Product) / Tim GA")}
+                className={inputClass}
+              />
+              <p className="text-xs text-slate-400 mt-1">{t("Karyawan, tim, atau unit yang memegang aset ini.")}</p>
+            </div>
+
+            {/* Ruangan / Lantai */}
+            <div>
+              <label htmlFor="assets-new-page-field-room" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Ruangan / Lantai")}</label>
+              <input id="assets-new-page-field-room"
+                type="text"
+                name="roomLocation"
+                value={form.roomLocation}
+                onChange={handleChange}
+                maxLength={120}
+                placeholder={t("Contoh: Lt. 14 — Ruang Rapat Nusantara")}
+                className={inputClass}
+              />
+              <p className="text-xs text-slate-400 mt-1">{t("Lokasi detail di dalam gedung kantor.")}</p>
             </div>
 
             {/* Stok */}
@@ -366,7 +417,7 @@ export default function NewAssetPage() {
                 required
                 className={inputClass}
               />
-              <p className="text-xs text-slate-400 mt-1">{t("Isi 1 untuk unit tunggal. Untuk barang massal isi jumlahnya — mis. Sumpit Kayu 100 pcs.")}</p>
+              <p className="text-xs text-slate-400 mt-1">{t("Isi 1 untuk unit tunggal. Untuk perlengkapan massal isi jumlahnya — mis. Kabel LAN 50 pcs atau ID Card 100 pcs.")}</p>
             </div>
           </div>
 
@@ -378,7 +429,7 @@ export default function NewAssetPage() {
               value={form.specs}
               onChange={handleChange}
               rows={3}
-              placeholder={t("Contoh: Intel Core i5, RAM 8GB / Kapasitas 1200 liter")}
+              placeholder={t("Contoh: Intel Core i5, RAM 16GB, SSD 512GB / 5000 Lumens WUXGA")}
               className={`${inputClass} resize-y`}
             />
           </div>

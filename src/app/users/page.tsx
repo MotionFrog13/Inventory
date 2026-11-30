@@ -73,7 +73,7 @@ function formError(form: UserFormState): string | null {
     return form.email.trim() ? null : "Email wajib diisi untuk Super Admin.";
   }
   if (!form.divisionId) return "Divisi wajib dipilih untuk peran selain Super Admin.";
-  if (form.branchIds.length === 0) return "Minimal satu outlet wajib dipilih untuk peran selain Super Admin.";
+  if (form.branchIds.length === 0) return "Minimal satu kantor wajib dipilih untuk peran selain Super Admin.";
   return null;
 }
 
@@ -199,7 +199,7 @@ function UserFormFields({
             </select>
           </div>
           <div>
-            <label className={labelClass}>{t("Outlet Penugasan")}{" "}<span className="text-red-500">*</span></label>
+            <label className={labelClass}>{t("Kantor Penugasan")}{" "}<span className="text-red-500">*</span></label>
             <div className={`border rounded-lg p-3 space-y-2 max-h-44 overflow-y-auto ${form.branchIds.length ? "border-slate-200" : "border-red-400"}`}>
               {branches.map((b) => (
                 <label key={b.id} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
@@ -214,9 +214,9 @@ function UserFormFields({
               ))}
             </div>
             {form.branchIds.length === 0 ? (
-              <p className="text-red-500 text-xs mt-1">{t("Akun tanpa outlet tidak dapat mengakses data apa pun.")}</p>
+              <p className="text-red-500 text-xs mt-1">{t("Akun tanpa kantor tidak dapat mengakses data apa pun.")}</p>
             ) : (
-              <p className="text-xs text-slate-400 mt-1">{t("Pengguna hanya melihat aset, insiden, dan transfer divisinya di outlet yang dipilih.")}</p>
+              <p className="text-xs text-slate-400 mt-1">{t("Pengguna hanya melihat aset, insiden, dan transfer divisinya di kantor yang dipilih.")}</p>
             )}
           </div>
         </>
@@ -405,14 +405,14 @@ export default function UsersPage() {
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <PageHeading eyebrow={t("Administrasi")} title={<>{t("Manajemen Pengguna")}</>} description={<>{t("Kelola akun, peran, divisi, dan outlet pengguna organisasi Anda.")}</>} />
+        <PageHeading eyebrow={t("Administrasi")} title={<>{t("Manajemen Pengguna")}</>} description={<>{t("Kelola akun, peran, divisi, dan kantor penugasan pengguna organisasi Anda.")}</>} />
         <button
           id="btn-add-user"
           onClick={() => { setShowAddModal(true); setAddError(null); setAddForm(EMPTY_FORM); }}
           className="bg-indigo-600 text-white font-semibold px-4 py-2.5 rounded-lg text-sm hover:bg-indigo-700 active:scale-[0.98] transition-all duration-200 ease-in-out shadow-sm flex items-center gap-2"
         >{t("+ Tambah Pengguna")}</button>
       </div>
-      <GuideCard title={t("Pastikan penugasan akun lengkap")} icon="users">{t("Admin dan staf divisi memerlukan satu divisi dan minimal satu outlet. Super Admin memiliki akses organisasi dan wajib menggunakan email.")}</GuideCard>
+      <GuideCard title={t("Pastikan penugasan akun lengkap")} icon="users">{t("Admin dan staf divisi memerlukan satu divisi dan minimal satu kantor. Super Admin memiliki akses organisasi dan wajib menggunakan email.")}</GuideCard>
 
 
       {/* Stats */}
@@ -453,7 +453,7 @@ export default function UsersPage() {
                   <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-3.5">Username</th>
                   <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-3.5">Email</th>
                   <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-3.5">{t("Peran")}</th>
-                  <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-3.5">Outlet</th>
+                  <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-3.5">{t("Kantor")}</th>
                   <th className="hidden 2xl:table-cell text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-3.5">{t("Terdaftar")}</th>
                   <th className="text-right text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-3.5">{t("Aksi")}</th>
                 </tr>
@@ -485,7 +485,7 @@ export default function UsersPage() {
                           mengakses apa pun, jadi ditandai mencolok. */}
                       <td className="px-3 py-4">
                         {user.role === "SUPER_ADMIN" ? (
-                          <span className="inline-block whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60">{t("Semua outlet")}</span>
+                          <span className="inline-block whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60">{t("Semua kantor")}</span>
                         ) : unassigned ? (
                           <span className="inline-block whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/60">
                             <UiIcon name="warning" className="inline-block align-middle" />{" "}{t("Belum ditugaskan")}</span>
@@ -531,7 +531,7 @@ export default function UsersPage() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <h2 className="text-lg font-bold text-slate-900 mb-1">{t("Tambah Pengguna Baru")}</h2>
-              <p className="text-sm text-slate-500 mb-5">{t("Buat akun baru dan tentukan peran, divisi, serta outletnya.")}</p>
+              <p className="text-sm text-slate-500 mb-5">{t("Buat akun baru dan tentukan peran, divisi, serta kantornya.")}</p>
               <form onSubmit={handleAdd} className="space-y-4">
                 {addError && (
                   <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2 text-sm">{t(addError)}</div>

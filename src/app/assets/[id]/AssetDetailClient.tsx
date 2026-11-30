@@ -58,12 +58,15 @@ interface Transfer {
 
 interface Asset {
   id: string;
+  assetCode: string | null;
   name: string;
   divisionName: string;
   categoryName: string;
   serialNumber: string | null;
   brand: string | null;
   model: string | null;
+  assignedTo: string | null;
+  roomLocation: string | null;
   specs: string | null;
   purchaseDate: string | null;
   warrantyDate: string | null;
@@ -592,12 +595,15 @@ export default function AssetDetailClient({ asset, incidents, transfers, branche
           {activeTab === "info" && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
               <InfoRow label={t("Nama Perangkat")} value={asset.name} />
+              <InfoRow label={t("Kode Aset (Asset Tag)")} value={asset.assetCode || "—"} mono />
               <InfoRow label={t("Divisi")} value={asset.divisionName} />
               <InfoRow label={t("Kategori")} value={asset.categoryName} />
               <InfoRow label={t("Brand / Merk")} value={asset.brand || "—"} />
               <InfoRow label={t("Model / Seri")} value={asset.model || "—"} />
               <InfoRow label="Serial Number" value={asset.serialNumber || "—"} mono />
-              <InfoRow label={t("Lokasi (Cabang)")} value={asset.branch.name} />
+              <InfoRow label={t("Lokasi Kantor")} value={asset.branch.name} />
+              <InfoRow label={t("Penanggung Jawab / Pemegang")} value={asset.assignedTo || "—"} />
+              <InfoRow label={t("Ruangan / Lantai")} value={asset.roomLocation || "—"} />
               <InfoRow label="Status" value={
                 <span className={`status-badge status-badge-sm ${ASSET_STATUS_COLORS[asset.status] || ""}`}>
                   {t(ASSET_STATUS_LABELS[asset.status] || asset.status)}
@@ -799,7 +805,7 @@ export default function AssetDetailClient({ asset, incidents, transfers, branche
                 <div className="py-10 text-center">
                   <div className="text-4xl mb-2"><UiIcon name="pin" className="inline-block align-middle" /></div>
                   <p className="font-semibold text-slate-700">{t("Belum ada riwayat perpindahan")}</p>
-                  <p className="text-xs text-slate-400 mt-1">{t("Aset ini belum pernah dipindahkan ke cabang lain.")}</p>
+                  <p className="text-xs text-slate-400 mt-1">{t("Aset ini belum pernah dipindahkan ke kantor lain.")}</p>
                 </div>
               ) : (
                 <div className="relative">
@@ -844,21 +850,21 @@ export default function AssetDetailClient({ asset, incidents, transfers, branche
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
             <div className="p-6">
               <h2 className="text-lg font-bold text-slate-900 mb-1">{t("Transfer Aset")}</h2>
-              <p className="text-sm text-slate-500 mb-5">{t("Pindahkan")}{" "}<strong>{asset.name}</strong>{" "}{t("dari")}{" "}<strong>{asset.branch.name}</strong>{" "}{t("ke cabang lain.")}</p>
+              <p className="text-sm text-slate-500 mb-5">{t("Pindahkan")}{" "}<strong>{asset.name}</strong>{" "}{t("dari")}{" "}<strong>{asset.branch.name}</strong>{" "}{t("ke kantor lain.")}</p>
               
               <form onSubmit={handleTransfer} className="space-y-4">
                 {transferError && (
                   <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2 text-sm">{t(transferError)}</div>
                 )}
                 <div>
-                  <label htmlFor="assets-id-AssetDetailClient-field-1" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Cabang Tujuan")}{" "}<span className="text-red-500">*</span></label>
+                  <label htmlFor="assets-id-AssetDetailClient-field-1" className="block text-sm font-semibold text-slate-700 mb-1.5">{t("Kantor Tujuan")}{" "}<span className="text-red-500">*</span></label>
                   <select id="assets-id-AssetDetailClient-field-1"
                     value={transferForm.toBranchId}
                     onChange={(e) => setTransferForm((f) => ({ ...f, toBranchId: e.target.value }))}
                     required
                     className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
-                    <option value="">{t("Pilih cabang tujuan...")}</option>
+                    <option value="">{t("Pilih kantor tujuan...")}</option>
                     {branches.map((b) => (
                       <option key={b.id} value={b.id}>{b.name}</option>
                     ))}

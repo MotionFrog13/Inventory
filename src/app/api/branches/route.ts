@@ -45,14 +45,14 @@ export async function GET(request: NextRequest) {
       _count: undefined,
     }));
 
-    return successResponse(data, "Daftar cabang berhasil diambil");
+    return successResponse(data, "Daftar kantor berhasil diambil");
   } catch (error) {
     console.error("Get branches error:", error);
-    return errorResponse("Terjadi kesalahan server", "Gagal mengambil data cabang", 500);
+    return errorResponse("Terjadi kesalahan server", "Gagal mengambil data kantor", 500);
   }
 }
 
-// POST /api/branches — Tambah cabang baru (Super Admin)
+// POST /api/branches — Tambah kantor baru (Super Admin)
 export async function POST(request: NextRequest) {
   try {
     const ctx = await requireUserScope(request);
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
     if (!isSuperAdmin(user.role)) {
       return errorResponse(
         "Akses ditolak",
-        "Hanya Super Admin yang dapat menambah cabang",
+        "Hanya Super Admin yang dapat menambah kantor",
         403
       );
     }
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
 
     if (!name || !location) {
       return errorResponse(
-        "Nama dan lokasi cabang wajib diisi",
+        "Nama dan alamat kantor wajib diisi",
         "Validasi gagal",
         400
       );
@@ -95,16 +95,16 @@ export async function POST(request: NextRequest) {
     await writeActivityLog(
       ctx,
       "CREATE_BRANCH",
-      `Menambahkan cabang baru: "${branch.name}" (ID: ${branch.id}, Lokasi: ${branch.location})`,
+      `Menambahkan kantor baru: "${branch.name}" (ID: ${branch.id}, Lokasi: ${branch.location})`,
       request
     );
 
-    return successResponse(branch, "Cabang berhasil ditambahkan", 201);
+    return successResponse(branch, "Kantor berhasil ditambahkan", 201);
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return errorResponse("Nama cabang sudah dipakai", "Validasi gagal", 409);
+      return errorResponse("Nama kantor sudah dipakai", "Validasi gagal", 409);
     }
     console.error("Create branch error:", error);
-    return errorResponse("Terjadi kesalahan server", "Gagal menambah cabang", 500);
+    return errorResponse("Terjadi kesalahan server", "Gagal menambah kantor", 500);
   }
 }

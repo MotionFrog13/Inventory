@@ -98,18 +98,18 @@ async function TransfersContent({
       <form method="GET" action="/transfers" className="ui-panel bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
         <div className="flex flex-wrap gap-3 items-end">
           <div className="min-w-[160px]">
-            <label htmlFor="transfers-page-field-1" className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">{t("Dari Cabang")}</label>
+            <label htmlFor="transfers-page-field-1" className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">{t("Dari Kantor")}</label>
             <select id="transfers-page-field-1" name="fromBranchId" defaultValue={searchParams.fromBranchId || ""}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">{t("Semua Cabang")}</option>
+              <option value="">{t("Semua Kantor")}</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
           <div className="min-w-[160px]">
-            <label htmlFor="transfers-page-field-2" className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">{t("Ke Cabang")}</label>
+            <label htmlFor="transfers-page-field-2" className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">{t("Ke Kantor")}</label>
             <select id="transfers-page-field-2" name="toBranchId" defaultValue={searchParams.toBranchId || ""}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">{t("Semua Cabang")}</option>
+              <option value="">{t("Semua Kantor")}</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
@@ -245,7 +245,7 @@ export default async function TransfersPage({
   return (
     <div className="space-y-5 animate-fade-in">
       <PageHeading eyebrow={t("Inventaris & operasional")} title={<>{t("Riwayat Mutasi Aset")}</>} description={<>{currentSubtitle}</>} />
-      <GuideCard title={t("Mutasi diproses setelah disetujui")} icon="transfer">{t("Permintaan mutasi belum mengubah lokasi aset. Persetujuan dilakukan oleh admin outlet asal atau Super Admin.")}</GuideCard>
+      <GuideCard title={t("Mutasi diproses setelah disetujui")} icon="transfer">{t("Permintaan mutasi belum mengubah lokasi aset. Persetujuan dilakukan oleh admin kantor asal atau Super Admin.")}</GuideCard>
 
 
       <Suspense fallback={

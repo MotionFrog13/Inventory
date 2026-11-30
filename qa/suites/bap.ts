@@ -22,7 +22,7 @@ function bapForm(file: string, type: string, name: string, fields: Record<string
 export async function run() {
   // TC-RBAC-02 — staf tidak dapat menyetujui BAP (peran dicek lebih dulu)
   try {
-    const res = await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-bogor/bap/approve`, {
+    const res = await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-jkt/bap/approve`, {
       method: "POST",
       headers: headersFor("STAFF_IT"),
     });
@@ -51,7 +51,7 @@ export async function run() {
           name: `QA BAP Printer ${Date.now().toString(36)}`,
           divisionId: "div-it",
           categoryId: "cat-it-printer",
-          branchId: "branch-bogor",
+          branchId: "branch-jakarta",
           status: "ACTIVE",
           quantity: 1,
         }),
@@ -84,7 +84,7 @@ export async function run() {
     const transferRes = await fetch(`${BASE_URL}/api/assets/${bapAssetId}/transfer`, {
       method: "POST",
       headers: jsonHeaders("STAFF_IT"),
-      body: JSON.stringify({ toBranchId: "branch-jakarta", reason: "Operational transfer" }),
+      body: JSON.stringify({ toBranchId: "branch-bandung", reason: "Operational transfer" }),
     });
 
     const passed = locked?.status === "BAP_PENDING" && updateRes.status === 400 && transferRes.status === 400;
@@ -158,7 +158,7 @@ export async function run() {
         : `Failed. Download: ${fileRes.status} (${contentType}), URL: ${fileUrl}, isWebp: ${isWebp}, dimensions: ${width}x${height}`
     );
 
-    // TC-FILE-03 — dokumen BAP mengikuti cakupan aset pemiliknya (IT, Bogor)
+    // TC-FILE-03 — dokumen BAP mengikuti cakupan aset pemiliknya (IT, Jakarta)
     await runTest("FILE-03", "BAP documents are served only to users who can access the asset", async () => {
       const get = (url: string, key?: AccountKey) =>
         fetch(`${BASE_URL}${url}`, { headers: key ? headersFor(key) : {}, redirect: "manual" });
@@ -166,8 +166,8 @@ export async function run() {
       const superAdmin = await get(fileUrl, "SUPER_ADMIN");
       const anonymous = await get(fileUrl);
       const anonymousApi = await get(fileUrl.replace(/^\/uploads\//, "/api/uploads/"));
-      const otherDivision = await get(fileUrl, "ADMIN_KITCHEN");
-      const otherBranch = await get(fileUrl, "ADMIN_IT_JAKARTA");
+      const otherDivision = await get(fileUrl, "ADMIN_GA");
+      const otherBranch = await get(fileUrl, "ADMIN_IT_BANDUNG");
       const otherOrg = await get(fileUrl, "B_SUPER_ADMIN");
       const traversal = await get("/uploads/bap/..%2F..%2Fpackage.json", "SUPER_ADMIN");
       const divisionError = (await safeJson(otherDivision))?.error;
@@ -201,14 +201,14 @@ export async function run() {
   // TC-FILE-01 — batas ukuran PDF. BAP kecil yang berhasil dibuat ditolak lagi
   // di akhir agar laptop Dell tidak tertinggal terkunci BAP_PENDING.
   try {
-    const resLarge = await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-bogor/bap`, {
+    const resLarge = await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-jkt/bap`, {
       method: "POST",
       headers: headersFor("STAFF_IT"),
       body: bapForm(fixtures.largePdf, "application/pdf", "test-large.pdf", { quantity: "1", notes: "large pdf test" }),
     });
     const dataLarge = await safeJson(resLarge);
 
-    const resSmall = await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-bogor/bap`, {
+    const resSmall = await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-jkt/bap`, {
       method: "POST",
       headers: headersFor("STAFF_IT"),
       body: bapForm(fixtures.smallPdf, "application/pdf", "test-small.pdf", { quantity: "1", notes: "small pdf test" }),
@@ -228,7 +228,7 @@ export async function run() {
     const message = err instanceof Error ? err.message : String(err);
     recordResult("FILE-01", "PDF size limits: rejects PDFs > 5MB, accepts PDFs <= 5MB", false, message);
   } finally {
-    await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-bogor/bap/reject`, {
+    await fetch(`${BASE_URL}/api/assets/asset-laptop-dell-jkt/bap/reject`, {
       method: "POST",
       headers: jsonHeaders("ADMIN_IT"),
       body: JSON.stringify({ notes: "QA cleanup FILE-01" }),
@@ -238,7 +238,7 @@ export async function run() {
   // TC-BAP-03 / TC-BAP-04 — BAP parsial hanya mengunci pcs yang diajukan;
   // penolakan mengembalikannya ke bucket asal. Memakai aset seed ber-stok
   // massal "Kabel LAN Cat6 3m" (50 pcs, divisi IT) — net nol setelah tolak.
-  const stockAssetId = "asset-kabel-lan-bogor";
+  const stockAssetId = "asset-kabel-lan-jkt";
   try {
     const before = await readAsset(stockAssetId);
     if (!before) throw new Error("Aset stok uji tidak ditemukan (jalankan seed terlebih dahulu).");

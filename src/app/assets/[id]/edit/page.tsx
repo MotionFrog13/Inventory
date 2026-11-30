@@ -58,7 +58,7 @@ export default async function EditAssetPage({ params }: EditAssetPageProps) {
       <AccessDenied
         message={
           accessError.error === "Unauthorized cross-branch access detected."
-            ? t("Aset ini berada di outlet lain dan tidak dapat diedit.")
+            ? t("Aset ini berada di kantor lain dan tidak dapat diedit.")
             : t("Anda tidak memiliki akses ke aset di divisi ini.")
         }
         backHref="/assets"

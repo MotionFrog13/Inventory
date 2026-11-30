@@ -45,12 +45,12 @@ export async function POST(
     const divisionDenied = divisionAccessError(scope, transfer.asset.divisionId);
     if (divisionDenied) return errorResponse(divisionDenied.error, divisionDenied.message, 403);
 
-    // Kewenangan menyetujui ada pada outlet ASAL. Outlet tujuan boleh melihat
+    // Kewenangan menyetujui ada pada kantor ASAL. Kantor tujuan boleh melihat
     // mutasi yang menuju ke sana (lihat GET /api/transfers), namun tidak boleh
-    // menariknya sendiri tanpa persetujuan cabang pemilik aset.
+    // menariknya sendiri tanpa persetujuan kantor pemilik aset.
     if (!canApproveTransfer(scope, transfer)) {
       return errorResponse(
-        "Hanya admin outlet asal yang dapat menyetujui mutasi ini.",
+        "Hanya admin kantor asal yang dapat menyetujui mutasi ini.",
         "Akses ditolak",
         403
       );
