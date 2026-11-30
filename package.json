@@ -1,6 +1,6 @@
 {
   "name": "inventory",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "Open-source, multi-tenant corporate asset & inventory management for multi-division, multi-office organizations.",
   "license": "AGPL-3.0-or-later",

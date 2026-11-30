@@ -4,16 +4,28 @@ Seluruh perubahan dan catatan rilis untuk proyek **Inventory** didokumentasikan 
 
 ## [Unreleased]
 
-- README bahasa Inggris terpisah (`README.en.md`), dengan panduan login pertama, bahasa antarmuka, konfigurasi Docker, backup/pemulihan, serta penanganan masalah.
+## [2.3.0] - 2026-11-30
+> ℹ️ **Upgrade dari 2.2.0**: jalankan migrasi database `npx prisma migrate deploy` untuk menambahkan kolom opsional perkantoran (`assetCode`, `assignedTo`, `roomLocation`) pada tabel `Asset`. Tidak ada perubahan yang merusak data lama.
 
-- Bahasa Inggris menjadi bahasa utama aplikasi; pemilih English/Bahasa Indonesia tersedia pada login dan header, dengan preferensi tersimpan dalam cookie.
-- Navigasi, formulir, status, validasi, dashboard, laporan, serta tampilan tanggal mengikuti bahasa pilihan. Nama dan data yang ditulis pengguna tidak diterjemahkan.
+### 🏢 Fokus Baru: Inventaris Perkantoran Multi-Divisi
+- **Transformasi domain Restoran → Perkantoran**: seluruh antarmuka, pesan API, terjemahan Inggris/Indonesia (`src/lib/i18n/en.json`), dan dokumentasi kini berfokus pada manajemen aset perkantoran lintas divisi dan lokasi kantor (*Head Office* & *Branch Offices*), menggantikan terminologi outlet/F&B.
+- **Atribut aset perkantoran**:
+  - **Kode Aset / Asset Tag (`assetCode`)** — opsional, unik per organisasi (`@@unique([organizationId, assetCode])`).
+  - **Penanggung Jawab / Pemegang (`assignedTo`)** — karyawan, tim, atau unit pemegang aset.
+  - **Ruangan / Lantai (`roomLocation`)** — posisi detail di dalam gedung kantor.
+  - Ketiga kolom dapat diisi/diedit di formulir aset, tampil di tabel & detail aset/kantor, serta ikut dicari pada kolom pencarian (`/assets` dan `GET /api/assets`).
+- **Template Divisi Perkantoran 1-klik** (`POST /api/divisions/presets` + dialog di `/divisions`): Super Admin dapat menyiapkan hingga 7 divisi korporat standar (**IT**, **General Affairs**, **Facility & Engineering**, **HR & People**, **Finance & Accounting**, **Marketing & Creative**, **Operations & Legal**) beserta 32 kategori aset siap pakai secara idempoten.
+- **Visibilitas lintas divisi & kantor**:
+  - **Dashboard (`/`)**: *Ringkasan per Divisi* menampilkan jumlah divisi aktif, deskripsi divisi, jumlah kategori, item, serta stok aktif/rusak/perbaikan.
+  - **Detail Kantor (`/branches/[id]`)**: menampilkan **Distribusi Aset per Divisi di Kantor Ini** dengan tautan drill-down langsung ke daftar aset per divisi dan kantor, serta kolom **Pemegang & Ruangan**.
+- **Data demo perkantoran** (`prisma/seed.ts`): organisasi **PT Nusantara Kerja Mandiri** (`demo`) dengan 3 kantor (Jakarta Pusat, Bandung, Surabaya), 6 divisi, 29 kategori, 11 akun, dan 22 aset perkantoran.
 
-- Instalasi utama `docker compose up -d --build --wait --wait-timeout 600` menjalankan aplikasi produksi beserta PostgreSQL, migrasi dan akun admin acak. Konfigurasi database khusus developer dipindahkan ke `docker/compose.db.yml`.
-- README dilengkapi instalasi ZIP/Git, login pertama, update, pengaturan port, dan panduan Bahasa Indonesia (`INSTALL.md`).
-- CI GitHub memeriksa tipe, lint, build, unit, integrasi, HTTP QA, serta instalasi Docker pada volume baru dan persistensi data saat kontainer dibuat ulang.
-- Font Geist disertakan lokal agar build tidak membutuhkan Google Fonts; pemeriksaan tipe menghasilkan tipe route lebih dulu untuk checkout baru.
-- Build produksi memakai webpack untuk mendukung Windows dan Linux secara konsisten; dependensi diperbarui melalui audit keamanan npm.
+### 🌐 Lokalisasi, Docker Plug-and-Play & Penguatan Keamanan
+- Bahasa Inggris menjadi bahasa utama aplikasi dengan pemilih **English / Bahasa Indonesia** di login dan header (tersimpan dalam cookie), lengkap dengan README Inggris terpisah (`README.en.md`).
+- Instalasi utama `docker compose up -d --build --wait --wait-timeout 600` menjalankan aplikasi produksi beserta PostgreSQL, migrasi otomatis, dan akun admin acak; konfigurasi DB developer dipindahkan ke `docker/compose.db.yml`.
+- Font Geist disertakan lokal agar build tidak membutuhkan Google Fonts; build produksi memakai webpack untuk konsistensi Windows/Linux.
+- Penguatan sesi & keamanan: invalidasi token saat password berubah, batas ukuran body request, dan penguatan sanitasi upload/sesi.
+- CI GitHub memeriksa tipe, lint, build, unit (40 test), integrasi (13 test), HTTP QA (69 test termasuk `DIV-05` dan `OFF-01`), serta instalasi Docker bersih.
 
 ## [2.2.0] - 2026-10-01
 > ℹ️ **Upgrade dari 2.1.0**: tidak ada migrasi database. Dokumen BAP lama di `public/uploads` tetap dapat dibuka (kini lewat cek akses); memindahkannya ke `uploads/` bersifat opsional. Tautan `/uploads/...` kini mewajibkan login.
